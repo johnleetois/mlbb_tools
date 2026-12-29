@@ -2,79 +2,79 @@
   "draftdata": {
     "timer": "60",
     "timerRunning": false,
-    "current_phase": 0,
+    "current_phase": 18,
     "blueside": {
       "ban": [
         {
-          "hero": "/Assets/HeroPick/lesley.png"
+          "hero": "/Assets/HeroPick/dori.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/zilong.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/argus.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/chang_e.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/badang.png"
         }
       ],
       "pick": [
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/hirara.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/lapulapu.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/atlas.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/franco.png"
         },
         {
-          "hero": ""
+          "hero": "/Assets/HeroPick/barats.png"
         }
       ]
     },
     "redside": {
       "ban": [
         {
-          "hero": "/Assets/HeroPick/gusion.png"
-        },
-        {
           "hero": "/Assets/HeroPick/balmond.png"
         },
         {
-          "hero": "/Assets/HeroPick/arlot.png"
+          "hero": "/Assets/HeroPick/angela.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/alucard.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/baxia.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/floryn.png"
+        }
+      ],
+      "pick": [
+        {
+          "hero": "/Assets/HeroPick/fanny.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/alice.png"
         },
         {
           "hero": "/Assets/HeroPick/harith.png"
         },
         {
-          "hero": "/Assets/HeroPick/harley.png"
-        }
-      ],
-      "pick": [
-        {
-          "hero": "/Assets/HeroPick/bane.png"
+          "hero": "/Assets/HeroPick/gatotkaca.png"
         },
         {
-          "hero": ""
-        },
-        {
-          "hero": ""
-        },
-        {
-          "hero": ""
-        },
-        {
-          "hero": ""
+          "hero": "/Assets/HeroPick/cyclops.png"
         }
       ]
     },
-    "timer_running": false
+    "timer_running": true
   }
 }

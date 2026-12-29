@@ -964,10 +964,19 @@ app.post('/api/set-ip', (req, res) => {
 const port = process.env.PORT || 3000;
 const ipFilePath = path.join(__dirname, 'public/serverip.txt');
 
-let localIp = getLocalIp(); 
+let localIp = getLocalIp();
+const activeIps = new Set(['localhost', '127.0.0.1']);
+const allNets = os.networkInterfaces();
+for (const name of Object.keys(allNets)) {
+    for (const net of allNets[name]) {
+        if (net.family === 'IPv4' && !net.internal) activeIps.add(net.address);
+    }
+}
 if (fsSync.existsSync(ipFilePath)) {
     const savedIp = fsSync.readFileSync(ipFilePath, 'utf8').trim();
-    if (savedIp) localIp = savedIp;
+    if (savedIp && activeIps.has(savedIp)) {
+        localIp = savedIp;
+    }
 }
 
 server.listen(port, async () => {

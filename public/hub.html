@@ -506,7 +506,8 @@
 
         // --- WEBSOCKET FOR PROGRESS BARS ---
         function connectWebSocket() {
-            wsClient = new WebSocket(`ws://${serverIP}:${serverPort}`);
+            const wsProtocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            wsClient = new WebSocket(`${wsProtocol}//${window.location.host}`);
             
             wsClient.onmessage = (event) => {
                 try {
@@ -533,14 +534,14 @@
         // --- IP INITIALIZATION ---
         async function initializeIP() {
             try {
-                const response = await fetch("/serverip.txt");
+                const response = await fetch(`/serverip.txt?t=${Date.now()}`, { cache: 'no-store' });
                 if (!response.ok) throw new Error("Net Err");
                 const ip = (await response.text()).trim();
                 if (ip) { serverIP = ip; } 
                 else { throw new Error("Empty IP"); }
             } catch (error) {
                 console.error("IP Fetch Error:", error);
-                serverIP = 'localhost';
+                serverIP = window.location.hostname || 'localhost';
             }
         }
 
@@ -553,6 +554,7 @@
                 selector.innerHTML = ''; 
 
                 let hasLocalhost = false;
+                let matchedSavedIp = false;
 
                 ips.forEach(iface => {
                     if (iface.ip === '127.0.0.1' || iface.ip === 'localhost') hasLocalhost = true;
@@ -560,7 +562,10 @@
                     const opt = document.createElement('option');
                     opt.value = iface.ip;
                     opt.textContent = `${iface.ip} (${iface.name})`;
-                    if (iface.ip === serverIP) opt.selected = true;
+                    if (iface.ip === serverIP) {
+                        opt.selected = true;
+                        matchedSavedIp = true;
+                    }
                     selector.appendChild(opt);
                 });
 
@@ -568,8 +573,22 @@
                     const opt = document.createElement('option');
                     opt.value = 'localhost';
                     opt.textContent = 'localhost (Loopback)';
-                    if ('localhost' === serverIP) opt.selected = true;
+                    if ('localhost' === serverIP) {
+                        opt.selected = true;
+                        matchedSavedIp = true;
+                    }
                     selector.appendChild(opt);
+                }
+
+                // If serverip.txt had a stale IP from another network/PC, auto-switch to a valid active IP
+                if (!matchedSavedIp && selector.options.length > 0) {
+                    serverIP = selector.options[0].value;
+                    selector.value = serverIP;
+                    fetch('/api/set-ip', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ ip: serverIP })
+                    }).catch(() => {});
                 }
 
                 selector.addEventListener('change', async (e) => {
@@ -709,7 +728,7 @@
             
             if (type === 'control') {
                 buttons = `
-                    <button class="action-btn btn-primary open-btn" data-url="http://${serverIP}:${serverPort}/${filename}">OPEN PANEL</button>
+                    <button class="action-btn btn-primary open-btn" data-url="/${filename}">OPEN PANEL</button>
                     <button class="action-btn copy-btn" data-url="http://${serverIP}:${serverPort}/${filename}">COPY IP</button>
                 `;
             } else {
