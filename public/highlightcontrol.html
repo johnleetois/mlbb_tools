@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Game Highlights Control</title>
+    <style>
+        @font-face {
+            font-family: 'Big Noodle Titling';
+            src: url('Assets/Font/big_noodle_titling.ttf') format('truetype');
+        }
+
+        :root {
+            --bg-dark: #09090b;
+            --glass-bg: rgba(20, 20, 25, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --accent: #A855F7;
+            --accent-2: #00D2FF;
+            --accent-glow: rgba(168, 85, 247, 0.45);
+            --green: #10b981;
+            --red: #f43f5e;
+            --yellow: #eab308;
+            --text: #fafafa;
+            --muted: #a1a1aa;
+            --input-bg: rgba(0, 0, 0, 0.4);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+
+        body {
+            background: var(--bg-dark);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            padding: 24px;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .blob-bg {
+            position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+        }
+        .blob {
+            position: absolute; border-radius: 50%; filter: blur(95px); opacity: 0.35;
+        }
+        .blob-1 { width: 520px; height: 520px; background: #7e22ce; top: -12%; left: -10%; }
+        .blob-2 { width: 560px; height: 560px; background: #0284c7; bottom: -15%; right: -10%; opacity: 0.22; }
+
+        .container { max-width: 1550px; margin: 0 auto; }
+
+        .header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-family: 'Big Noodle Titling', sans-serif;
+            font-size: 3.1rem;
+            letter-spacing: 3px;
+            font-weight: normal;
+            text-shadow: 0 0 24px var(--accent-glow);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 18px;
+            border-radius: 30px;
+            background: rgba(0, 0, 0, 0.5);
+            border: 1px solid var(--glass-border);
+            font-family: 'Big Noodle Titling', sans-serif;
+            font-size: 1.4rem;
+            letter-spacing: 2px;
+        }
+        .status-dot {
+            width: 10px; height: 10px; border-radius: 50%; background: var(--muted);
+        }
+        .status-badge.on-air { border-color: var(--red); color: #fda4af; box-shadow: 0 0 20px rgba(244, 63, 94, 0.35); }
+        .status-badge.on-air .status-dot { background: var(--red); box-shadow: 0 0 12px var(--red); animation: pulse 1.2s infinite; }
+        .status-badge.paused { border-color: var(--yellow); color: #fde047; }
+        .status-badge.paused .status-dot { background: var(--yellow); }
+
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+        .panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 10px;
+            padding: 18px 20px;
+            margin-bottom: 18px;
+        }
+
+        .panel-title {
+            font-family: 'Big Noodle Titling', sans-serif;
+            font-size: 1.6rem;
+            letter-spacing: 2px;
+            color: var(--accent);
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            background: var(--input-bg);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            border-radius: 6px;
+            color: #fff;
+            padding: 9px 12px;
+            font-size: 0.95rem;
+            font-family: Consolas, monospace;
+        }
+        input[type="text"]:focus { border-color: var(--accent); }
+
+        .btn {
+            font-family: 'Big Noodle Titling', sans-serif;
+            font-size: 1.25rem;
+            letter-spacing: 1.5px;
+            padding: 8px 18px;
+            border-radius: 6px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .btn:hover { border-color: var(--accent); background: rgba(168, 85, 247, 0.25); }
+        .btn:active { transform: scale(0.97); }
+        .btn-primary { background: rgba(168, 85, 247, 0.28); border-color: var(--accent); }
+        .btn-primary:hover { background: var(--accent); }
+        .btn-green { background: rgba(16, 185, 129, 0.22); border-color: var(--green); color: #6ee7b7; }
+        .btn-green:hover { background: var(--green); color: #052e16; }
+        .btn-red { background: rgba(244, 63, 94, 0.22); border-color: var(--red); color: #fda4af; }
+        .btn-red:hover { background: var(--red); color: #fff; }
+        .btn-yellow { background: rgba(234, 179, 8, 0.2); border-color: var(--yellow); color: #fde047; }
+        .btn-yellow:hover { background: var(--yellow); color: #09090b; }
+        .btn-active { background: var(--accent) !important; border-color: var(--accent) !important; color: #fff !important; box-shadow: 0 0 15px var(--accent-glow); }
+        .btn-sm { font-size: 1.05rem; padding: 5px 12px; }
+
+        /* Deck layout */
+        .deck-grid {
+            display: grid;
+            grid-template-columns: 1.3fr 1fr 1.2fr;
+            gap: 16px;
+            align-items: start;
+        }
+
+        .deck-card {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 14px;
+        }
+
+        .deck-label {
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 1.5px;
+            color: var(--muted);
+            margin-bottom: 8px;
+        }
+
+        .now-playing-name {
+            font-size: 1.05rem;
+            font-weight: 600;
+            color: #fff;
+            margin-bottom: 12px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* Clips + Queue 2-column */
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 18px;
+        }
+
+        .clip-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: 520px;
+            overflow-y: auto;
+            padding-right: 4px;
+        }
+
+        .clip-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            background: rgba(0, 0, 0, 0.32);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            padding: 10px 14px;
+            transition: border-color 0.15s;
+        }
+        .clip-item:hover { border-color: rgba(168, 85, 247, 0.5); }
+        .clip-item.playing { border-color: var(--red); background: rgba(244, 63, 94, 0.12); }
+
+        .clip-info { min-width: 0; flex: 1; }
+        .clip-name {
+            font-weight: 600;
+            font-size: 0.98rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .clip-meta {
+            font-size: 0.78rem;
+            color: var(--muted);
+            margin-top: 3px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .tag {
+            font-size: 0.68rem;
+            font-weight: 700;
+            padding: 2px 7px;
+            border-radius: 4px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .tag-obs { background: rgba(0, 210, 255, 0.18); color: var(--accent-2); }
+        .tag-upload { background: rgba(168, 85, 247, 0.22); color: #d8b4fe; }
+
+        .clip-actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--muted);
+            font-size: 0.92rem;
+            border: 1px dashed rgba(255, 255, 255, 0.12);
+            border-radius: 8px;
+        }
+
+        .folder-status {
+            font-size: 0.8rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+        .folder-ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
+        .folder-err { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+        @media (max-width: 1100px) {
+            .deck-grid, .main-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <div class="blob-bg">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <h1>POST-GAME HIGHLIGHTS CONTROL</h1>
+            <div id="status-badge" class="status-badge">
+                <div class="status-dot"></div>
+                <span id="status-text">IDLE (HIDDEN IN OBS)</span>
+            </div>
+        </div>
+
+        <!-- HIGHLIGHTS FOLDER & UPLOAD -->
+        <div class="panel">
+            <div class="panel-title">
+                <span>HIGHLIGHT CLIPS FOLDER &amp; UPLOAD</span>
+                <span id="folder-status" class="folder-status folder-ok">CHECKING...</span>
+            </div>
+            <div class="row">
+                <input type="text" id="folder-input" style="flex: 1; min-width: 280px;" placeholder="e.g. C:\Users\johnl\Videos">
+                <button class="btn btn-primary" onclick="saveFolderConfig()">SAVE &amp; SCAN</button>
+                <button class="btn" onclick="loadClips()">REFRESH</button>
+                <label class="btn btn-green" style="display:inline-flex; align-items:center;">
+                    UPLOAD CLIP
+                    <input type="file" id="upload-input" accept="video/*" style="display:none;" onchange="uploadClip(this)">
+                </label>
+            </div>
+        </div>
+
+        <!-- LIVE ON-AIR DECK -->
+        <div class="panel">
+            <div class="panel-title"><span>LIVE PLAYBACK DECK</span></div>
+            <div class="deck-grid">
+                <div class="deck-card">
+                    <div class="deck-label">NOW PLAYING ON OBS</div>
+                    <div id="now-playing" class="now-playing-name">No clip active</div>
+                    <div class="row">
+                        <button class="btn btn-green" onclick="sendControl({ action: 'resume' })">PLAY</button>
+                        <button class="btn btn-yellow" onclick="sendControl({ action: 'pause' })">PAUSE</button>
+                        <button class="btn" onclick="sendControl({ action: 'next' })">NEXT</button>
+                        <button class="btn btn-red" onclick="sendControl({ action: 'stop' })">STOP / HIDE</button>
+                        <button id="btn-mute" class="btn" onclick="toggleMute()">SOUND: ON</button>
+                    </div>
+                </div>
+
+                <div class="deck-card">
+                    <div class="deck-label">PLAYBACK SPEED (SLOW-MO)</div>
+                    <div class="row" style="margin-top: 10px;">
+                        <button id="speed-0.5" class="btn" onclick="setSpeed(0.5)">0.5X</button>
+                        <button id="speed-0.75" class="btn" onclick="setSpeed(0.75)">0.75X</button>
+                        <button id="speed-1" class="btn" onclick="setSpeed(1)">1.0X</button>
+                        <button id="speed-1.25" class="btn" onclick="setSpeed(1.25)">1.25X</button>
+                    </div>
+                </div>
+
+                <div class="deck-card">
+                    <div class="deck-label">POST-GAME BANNER TEXT</div>
+                    <div class="row" style="margin-bottom: 8px;">
+                        <button class="btn btn-sm" onclick="setBanner('MATCH HIGHLIGHTS')">MATCH HIGHLIGHTS</button>
+                        <button class="btn btn-sm" onclick="setBanner('POST-GAME HIGHLIGHTS')">POST-GAME HIGHLIGHTS</button>
+                        <button class="btn btn-sm" onclick="setBanner('MVP HIGHLIGHTS')">MVP HIGHLIGHTS</button>
+                    </div>
+                    <div class="row">
+                        <input type="text" id="banner-input" style="flex:1;" placeholder="Custom banner text...">
+                        <button class="btn btn-primary btn-sm" onclick="setBanner(document.getElementById('banner-input').value)">APPLY</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- CLIPS LIBRARY & QUEUE -->
+        <div class="main-grid">
+            <div class="panel">
+                <div class="panel-title">
+                    <span>SAVED MATCH CLIPS (<span id="clip-count">0</span>)</span>
+                    <input type="text" id="clip-search" style="width: 220px; padding: 6px 10px; font-size: 0.85rem;" placeholder="Filter clips..." oninput="renderClips()">
+                </div>
+                <div id="clips-list" class="clip-list">
+                    <div class="empty-state">Loading clips...</div>
+                </div>
+            </div>
+
+            <div class="panel">
+                <div class="panel-title">
+                    <span>POST-GAME HIGHLIGHT REEL (<span id="queue-count">0</span>)</span>
+                    <div class="row">
+                        <button class="btn btn-primary btn-sm" onclick="queueLatestClips(3)">+ LATEST 3</button>
+                        <button class="btn btn-green btn-sm" onclick="sendControl({ action: 'play_queue' })">PLAY REEL</button>
+                        <button class="btn btn-red btn-sm" onclick="clearQueue()">CLEAR</button>
+                    </div>
+                </div>
+                <div id="queue-list" class="clip-list">
+                    <div class="empty-state">Highlight reel is empty. Click "+ REEL" on clips (or "+ LATEST 3") to build your post-game highlights.</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let allClips = [];
+        let state = {
+            active: false,
+            playing: false,
+            currentClip: null,
+            queue: [],
+            speed: 1,
+            muted: false,
+            bannerText: 'MATCH HIGHLIGHTS'
+        };
+
+        function formatBytes(bytes) {
+            if (!bytes) return '0 B';
+            const units = ['B', 'KB', 'MB', 'GB'];
+            let i = 0;
+            let val = bytes;
+            while (val >= 1024 && i < units.length - 1) { val /= 1024; i++; }
+            return `${val.toFixed(i === 0 ? 0 : 1)} ${units[i]}`;
+        }
+
+        function formatTime(ms) {
+            if (!ms) return '';
+            const d = new Date(ms);
+            return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        }
+
+        async function loadConfig() {
+            try {
+                const res = await fetch('/api/highlights/config');
+                const cfg = await res.json();
+                document.getElementById('folder-input').value = cfg.replayFolder || '';
+                document.getElementById('banner-input').value = cfg.bannerText || 'MATCH HIGHLIGHTS';
+                updateFolderStatus(cfg.folderExists);
+            } catch (e) {}
+        }
+
+        function updateFolderStatus(exists) {
+            const el = document.getElementById('folder-status');
+            if (exists) {
+                el.textContent = 'FOLDER READY';
+                el.className = 'folder-status folder-ok';
+            } else {
+                el.textContent = 'FOLDER NOT FOUND';
+                el.className = 'folder-status folder-err';
+            }
+        }
+
+        async function saveFolderConfig() {
+            const replayFolder = document.getElementById('folder-input').value.trim();
+            const res = await fetch('/api/highlights/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ replayFolder })
+            });
+            const data = await res.json();
+            updateFolderStatus(data.folderExists);
+            loadClips();
+        }
+
+        async function loadClips() {
+            try {
+                const res = await fetch('/api/highlights/clips');
+                const data = await res.json();
+                allClips = data.clips || [];
+                updateFolderStatus(data.folderExists);
+                renderClips();
+            } catch (e) {
+                console.error('Failed loading clips:', e);
+            }
+        }
+
+        async function uploadClip(input) {
+            const file = input.files && input.files[0];
+            if (!file) return;
+            const form = new FormData();
+            form.append('file', file);
+            try {
+                await fetch('/api/highlights/upload', { method: 'POST', body: form });
+                input.value = '';
+                loadClips();
+            } catch (e) {
+                console.error('Upload error:', e);
+            }
+        }
+
+        async function sendControl(payload) {
+            try {
+                const res = await fetch('/api/highlights/control', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (data && data.state) {
+                    state = data.state;
+                    renderState();
+                }
+            } catch (e) {
+                console.error('Control error:', e);
+            }
+        }
+
+        function playClipNow(index) {
+            const clip = filteredClips()[index];
+            if (!clip) return;
+            sendControl({ action: 'play', clip });
+        }
+
+        function addToQueue(index) {
+            const clip = filteredClips()[index];
+            if (!clip) return;
+            const nextQueue = [...(state.queue || []), clip];
+            sendControl({ action: 'sync', queue: nextQueue });
+        }
+
+        function removeFromQueue(qIdx) {
+            const nextQueue = [...(state.queue || [])];
+            nextQueue.splice(qIdx, 1);
+            sendControl({ action: 'sync', queue: nextQueue });
+        }
+
+        function clearQueue() {
+            sendControl({ action: 'clear_queue' });
+        }
+
+        function queueLatestClips(count) {
+            if (!allClips.length) return;
+            // Take the latest N clips in chronological order (oldest -> newest) for post-game story flow
+            const latest = allClips.slice(0, count).reverse();
+            sendControl({ action: 'sync', queue: latest });
+        }
+
+        function setSpeed(speed) {
+            sendControl({ action: 'sync', speed });
+            fetch('/api/highlights/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ speed })
+            }).catch(() => {});
+        }
+
+        function toggleMute() {
+            const nextMuted = !state.muted;
+            sendControl({ action: 'sync', muted: nextMuted });
+            fetch('/api/highlights/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ muted: nextMuted })
+            }).catch(() => {});
+        }
+
+        function setBanner(text) {
+            const clean = (text || '').trim() || 'MATCH HIGHLIGHTS';
+            document.getElementById('banner-input').value = clean;
+            sendControl({ action: 'sync', bannerText: clean });
+            fetch('/api/highlights/config', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ bannerText: clean })
+            }).catch(() => {});
+        }
+
+        function filteredClips() {
+            const q = (document.getElementById('clip-search').value || '').trim().toLowerCase();
+            if (!q) return allClips;
+            return allClips.filter(c => c.name.toLowerCase().includes(q) || c.filename.toLowerCase().includes(q));
+        }
+
+        function renderClips() {
+            const list = filteredClips();
+            document.getElementById('clip-count').textContent = list.length;
+            const container = document.getElementById('clips-list');
+
+            if (list.length === 0) {
+                container.innerHTML = '<div class="empty-state">No video clips found yet. Press your OBS Replay Buffer hotkey (or upload a clip) and it will appear here automatically.</div>';
+                return;
+            }
+
+            const currentUrl = state.active && state.currentClip ? state.currentClip.url : null;
+
+            container.innerHTML = list.map((c, idx) => `
+                <div class="clip-item ${currentUrl === c.url ? 'playing' : ''}">
+                    <div class="clip-info">
+                        <div class="clip-name" title="${c.filename}">${c.name}</div>
+                        <div class="clip-meta">
+                            <span class="tag ${c.source === 'upload' ? 'tag-upload' : 'tag-obs'}">${c.source === 'upload' ? 'UPLOAD' : 'SAVED CLIP'}</span>
+                            <span>${formatBytes(c.size)}</span>
+                            <span>${formatTime(c.mtime)}</span>
+                        </div>
+                    </div>
+                    <div class="clip-actions">
+                        <button class="btn btn-green btn-sm" onclick="playClipNow(${idx})">PLAY NOW</button>
+                        <button class="btn btn-primary btn-sm" onclick="addToQueue(${idx})">+ REEL</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderQueue() {
+            const q = state.queue || [];
+            document.getElementById('queue-count').textContent = q.length;
+            const container = document.getElementById('queue-list');
+
+            if (q.length === 0) {
+                container.innerHTML = '<div class="empty-state">Highlight reel is empty. Click "+ REEL" on clips (or "+ LATEST 3") to build your post-game highlights.</div>';
+                return;
+            }
+
+            container.innerHTML = q.map((c, idx) => `
+                <div class="clip-item">
+                    <div class="clip-info">
+                        <div class="clip-name">#${idx + 1} — ${c.name}</div>
+                        <div class="clip-meta"><span>${c.filename}</span></div>
+                    </div>
+                    <div class="clip-actions">
+                        <button class="btn btn-red btn-sm" onclick="removeFromQueue(${idx})">&times;</button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderState() {
+            const badge = document.getElementById('status-badge');
+            const statusText = document.getElementById('status-text');
+            const nowPlaying = document.getElementById('now-playing');
+
+            if (state.active && state.currentClip) {
+                nowPlaying.textContent = state.currentClip.name;
+                if (state.playing) {
+                    badge.className = 'status-badge on-air';
+                    statusText.textContent = 'ON AIR — PLAYING';
+                } else {
+                    badge.className = 'status-badge paused';
+                    statusText.textContent = 'ON AIR — PAUSED';
+                }
+            } else {
+                nowPlaying.textContent = 'No clip active';
+                badge.className = 'status-badge';
+                statusText.textContent = 'IDLE (HIDDEN IN OBS)';
+            }
+
+            [0.5, 0.75, 1, 1.25].forEach(sp => {
+                const btn = document.getElementById(`speed-${sp}`);
+                if (btn) btn.classList.toggle('btn-active', Math.abs((state.speed || 1) - sp) < 0.01);
+            });
+
+            const muteBtn = document.getElementById('btn-mute');
+            muteBtn.textContent = state.muted ? 'SOUND: MUTED' : 'SOUND: ON';
+            muteBtn.classList.toggle('btn-yellow', !!state.muted);
+
+            if (document.activeElement !== document.getElementById('banner-input')) {
+                document.getElementById('banner-input').value = state.bannerText || 'MATCH HIGHLIGHTS';
+            }
+
+            renderClips();
+            renderQueue();
+        }
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+            ws.onopen = () => {
+                fetch('/api/highlights/state')
+                    .then(r => r.json())
+                    .then(st => { state = st; renderState(); })
+                    .catch(() => {});
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'highlight_update' && msg.state) {
+                        state = msg.state;
+                        renderState();
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => setTimeout(connectWebSocket, 3000);
+        }
+
+        // Init
+        loadConfig();
+        loadClips();
+        connectWebSocket();
+        setInterval(loadClips, 5000); // Auto-scan new OBS replay clips every 5s
+    </script>
+</body>
+</html>

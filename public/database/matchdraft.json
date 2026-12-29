@@ -1,0 +1,80 @@
+{
+  "draftdata": {
+    "timer": "60",
+    "timerRunning": false,
+    "current_phase": 0,
+    "blueside": {
+      "ban": [
+        {
+          "hero": "/Assets/HeroPick/lesley.png"
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        }
+      ],
+      "pick": [
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        }
+      ]
+    },
+    "redside": {
+      "ban": [
+        {
+          "hero": "/Assets/HeroPick/gusion.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/balmond.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/arlot.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/harith.png"
+        },
+        {
+          "hero": "/Assets/HeroPick/harley.png"
+        }
+      ],
+      "pick": [
+        {
+          "hero": "/Assets/HeroPick/bane.png"
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        },
+        {
+          "hero": ""
+        }
+      ]
+    },
+    "timer_running": false
+  }
+}

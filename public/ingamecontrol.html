@@ -1,0 +1,1452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>In-Game Score & KDA Control</title>
+    <style>
+        @font-face {
+            font-family: 'Big Noodle Titling';
+            src: url('Assets/Font/big_noodle_titling.ttf') format('truetype');
+        }
+
+        :root {
+            --bg-dark: #09090b;
+            --font-color: #EAEAEA;
+            --text-muted: #A1A1AA;
+            --accent-color: #A855F7;
+            --accent-glow: rgba(168, 85, 247, 0.5);
+            --glass-bg: rgba(20, 20, 25, 0.68);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.35);
+            --glass-blur: blur(16px);
+            --blue-side: #00AFFF;
+            --red-side: #F94868;
+            --active-green: #00FF8C;
+            --warning: #eab308;
+            --input-bg: rgba(0, 0, 0, 0.35);
+            --input-border: rgba(255, 255, 255, 0.12);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; outline: none; }
+
+        body {
+            font-family: 'Big Noodle Titling', sans-serif;
+            padding: 20px;
+            padding-bottom: 100px;
+            background-color: var(--bg-dark);
+            color: var(--font-color);
+            letter-spacing: 1px;
+            overflow-x: hidden;
+            position: relative;
+            min-height: 100vh;
+        }
+
+        .blob-container {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden; z-index: -1; pointer-events: none;
+        }
+        .blob { position: absolute; opacity: 0.45; filter: blur(90px); border-radius: 50%; }
+        .blob-1 { width: 500px; height: 500px; background: #7e22ce; top: -10%; left: -10%; animation: float 20s infinite ease-in-out; }
+        .blob-2 { width: 600px; height: 600px; background: #1e1b4b; bottom: -10%; right: -10%; animation: float 25s infinite ease-in-out reverse; }
+        .blob-3 { width: 320px; height: 320px; background: #be123c; top: 35%; right: 15%; opacity: 0.25; animation: float 18s infinite ease-in-out; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) rotate(0deg); }
+            50% { transform: translate(30px, 40px) rotate(10deg); }
+            100% { transform: translate(0, 0) rotate(0deg); }
+        }
+
+        .container { max-width: 1700px; margin: 0 auto; position: relative; z-index: 1; }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: var(--glass-blur);
+            -webkit-backdrop-filter: var(--glass-blur);
+            border: 1px solid var(--glass-border);
+            box-shadow: var(--glass-shadow);
+            border-radius: 8px;
+            padding: 18px 20px;
+            margin-bottom: 20px;
+        }
+
+        .header-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            text-shadow: 0 0 25px var(--accent-glow);
+            font-size: 3rem;
+            text-transform: uppercase;
+            font-weight: normal;
+            letter-spacing: 3px;
+        }
+
+        .controls-strip {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* Mode Switch */
+        .mode-switch {
+            display: inline-flex;
+            background: rgba(0, 0, 0, 0.45);
+            border: 1px solid var(--glass-border);
+            border-radius: 30px;
+            padding: 4px;
+            gap: 4px;
+        }
+        .mode-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-family: inherit;
+            font-size: 1.25rem;
+            letter-spacing: 1.5px;
+            padding: 8px 18px;
+            border-radius: 26px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .mode-btn.active-manual {
+            background: rgba(0, 255, 140, 0.18);
+            color: var(--active-green);
+            box-shadow: 0 0 15px rgba(0, 255, 140, 0.25);
+        }
+        .mode-btn.active-ocr {
+            background: rgba(168, 85, 247, 0.25);
+            color: #d8b4fe;
+            box-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .toggle-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0, 0, 0, 0.35);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 8px 12px;
+            cursor: pointer;
+            font-size: 1.1rem;
+            color: #d4d4d8;
+            user-select: none;
+        }
+        .toggle-label input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            accent-color: var(--accent-color);
+            cursor: pointer;
+        }
+
+        /* Live Scoreboard Grid */
+        .scoreboard-grid {
+            display: grid;
+            grid-template-columns: 1fr 310px 1fr;
+            gap: 20px;
+            align-items: stretch;
+        }
+
+        .team-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+        }
+        .team-panel.blue { border-top: 4px solid var(--blue-side); }
+        .team-panel.red { border-top: 4px solid var(--red-side); }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            padding-bottom: 10px;
+            gap: 12px;
+        }
+        .team-title {
+            font-size: 2rem;
+            letter-spacing: 2px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .team-panel.blue .team-title { color: var(--blue-side); text-shadow: 0 0 18px rgba(0, 175, 255, 0.3); }
+        .team-panel.red .team-title { color: var(--red-side); text-shadow: 0 0 18px rgba(249, 72, 104, 0.3); }
+
+        .series-box {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 1.15rem;
+            color: var(--text-muted);
+        }
+
+        /* Big Kill Counter */
+        .kill-hero {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 12px 16px;
+            gap: 12px;
+        }
+        .kill-label {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+        }
+        .stepper-lg {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .stepper-lg input {
+            width: 84px;
+            font-size: 2.6rem;
+            text-align: center;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 6px;
+            color: #fff;
+            font-family: inherit;
+            padding: 2px 6px;
+        }
+        .team-panel.blue .stepper-lg input { color: var(--blue-side); }
+        .team-panel.red .stepper-lg input { color: var(--red-side); }
+
+        .btn-step {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.14);
+            color: #fff;
+            font-family: inherit;
+            cursor: pointer;
+            border-radius: 4px;
+            transition: all 0.15s;
+            user-select: none;
+        }
+        .btn-step:hover {
+            background: rgba(168, 85, 247, 0.3);
+            border-color: var(--accent-color);
+        }
+        .btn-step:active { transform: scale(0.95); }
+
+        .btn-step-lg {
+            width: 44px;
+            height: 44px;
+            font-size: 1.8rem;
+            line-height: 1;
+        }
+        .btn-step-sm {
+            width: 30px;
+            height: 30px;
+            font-size: 1.25rem;
+            line-height: 1;
+        }
+        .btn-step-xs {
+            width: 24px;
+            height: 28px;
+            font-size: 1.1rem;
+            line-height: 1;
+        }
+
+        /* Objectives Grid */
+        .obj-grid {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr 1fr 1fr;
+            gap: 10px;
+        }
+        .obj-card {
+            background: rgba(0, 0, 0, 0.28);
+            border: 1px solid var(--glass-border);
+            border-radius: 6px;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .obj-card label {
+            font-size: 0.95rem;
+            color: var(--text-muted);
+            letter-spacing: 1.5px;
+        }
+        .stepper-sm {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+        }
+        .stepper-sm input {
+            width: 48px;
+            font-size: 1.4rem;
+            text-align: center;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fff;
+            font-family: inherit;
+            padding: 3px;
+        }
+        .gold-input-row {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            width: 100%;
+        }
+        .gold-input-row input {
+            flex: 1;
+            min-width: 70px;
+            font-size: 1.4rem;
+            text-align: center;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fbbf24;
+            font-family: inherit;
+            padding: 3px 6px;
+        }
+        .gold-quick {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            justify-content: center;
+        }
+        .gold-quick button {
+            flex: 1;
+            font-size: 0.9rem;
+            padding: 3px 4px;
+        }
+
+        /* Center Timer Panel */
+        .timer-panel {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: space-between;
+            border-top: 4px solid var(--accent-color);
+            gap: 12px;
+        }
+        .timer-label {
+            font-size: 1.15rem;
+            color: var(--text-muted);
+            letter-spacing: 2px;
+        }
+        .timer-readout {
+            font-size: 4rem;
+            letter-spacing: 4px;
+            color: #fff;
+            text-shadow: 0 0 20px var(--accent-glow);
+            line-height: 1;
+        }
+        .timer-readout.running {
+            color: var(--active-green);
+            text-shadow: 0 0 20px rgba(0, 255, 140, 0.4);
+        }
+        .timer-btn-row {
+            display: flex;
+            gap: 8px;
+            width: 100%;
+        }
+        .timer-btn {
+            flex: 1;
+            padding: 9px 10px;
+            font-family: inherit;
+            font-size: 1.25rem;
+            letter-spacing: 1.5px;
+            border-radius: 5px;
+            border: 1px solid var(--glass-border);
+            background: rgba(255, 255, 255, 0.08);
+            color: #fff;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .timer-btn:hover { border-color: var(--accent-color); background: rgba(168, 85, 247, 0.25); }
+        .timer-btn.primary { background: rgba(0, 255, 140, 0.18); border-color: rgba(0, 255, 140, 0.5); color: var(--active-green); }
+        .timer-btn.primary.paused { background: rgba(234, 179, 8, 0.2); border-color: rgba(234, 179, 8, 0.6); color: var(--warning); }
+        .timer-btn.danger { background: rgba(249, 72, 104, 0.16); border-color: rgba(249, 72, 104, 0.45); color: var(--red-side); }
+
+        .timer-set-row {
+            display: flex;
+            gap: 6px;
+            width: 100%;
+        }
+        .timer-set-row input {
+            flex: 1;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 1.3rem;
+            text-align: center;
+            padding: 5px;
+        }
+
+        /* KDA Section */
+        .kda-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        .kda-panel.blue { border-left: 4px solid var(--blue-side); }
+        .kda-panel.red { border-left: 4px solid var(--red-side); }
+
+        .kda-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .kda-header h2 {
+            font-size: 1.7rem;
+            font-weight: normal;
+            letter-spacing: 2px;
+        }
+        .kda-panel.blue .kda-header h2 { color: var(--blue-side); }
+        .kda-panel.red .kda-header h2 { color: var(--red-side); }
+        .kda-summary {
+            font-size: 1.2rem;
+            color: var(--text-muted);
+        }
+
+        .table-wrap { overflow-x: auto; }
+        table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 0 6px;
+        }
+        th {
+            text-align: center;
+            padding: 6px 8px;
+            color: var(--text-muted);
+            font-size: 1rem;
+            font-weight: normal;
+            letter-spacing: 1.5px;
+        }
+        th:first-child { text-align: left; }
+        td {
+            padding: 7px 6px;
+            background: rgba(0, 0, 0, 0.25);
+            vertical-align: middle;
+            text-align: center;
+        }
+        tr:hover td { background: rgba(255, 255, 255, 0.05); }
+
+        .player-cell {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-align: left;
+            min-width: 145px;
+        }
+        .hero-thumb {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 4px;
+            border: 1px solid #444;
+            background: #000;
+            flex-shrink: 0;
+        }
+        .player-meta {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .player-nick {
+            font-size: 1.25rem;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 115px;
+        }
+        .player-kda-badge {
+            font-family: Consolas, monospace;
+            font-size: 0.78rem;
+            color: var(--text-muted);
+        }
+
+        .kda-stepper {
+            display: inline-flex;
+            align-items: center;
+            gap: 2px;
+        }
+        .kda-stepper input {
+            width: 38px;
+            height: 28px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        .kda-k input { color: #4ade80; }
+        .kda-d input { color: #f87171; }
+        .kda-a input { color: #60a5fa; }
+
+        .lvl-input {
+            width: 44px;
+            height: 28px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fff;
+            font-family: inherit;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        .pgold-input {
+            width: 74px;
+            height: 28px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fbbf24;
+            font-family: inherit;
+            font-size: 1.2rem;
+            text-align: center;
+        }
+        .spell-select {
+            height: 28px;
+            background: var(--input-bg);
+            border: 1px solid var(--input-border);
+            border-radius: 4px;
+            color: #fff;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.85rem;
+            padding: 0 4px;
+            cursor: pointer;
+            max-width: 110px;
+        }
+        .spell-select option { background: #18181b; color: #fff; }
+
+        /* Status & Bottom Bar */
+        #save-status {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.85);
+            padding: 8px 18px;
+            border: 1px solid #333;
+            color: #888;
+            font-size: 1.1rem;
+            letter-spacing: 1.5px;
+            z-index: 1000;
+            border-radius: 30px;
+        }
+        .status-saving { color: var(--warning) !important; border-color: var(--warning) !important; }
+        .status-saved { color: var(--active-green) !important; border-color: var(--active-green) !important; }
+
+        .bottom-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            background: rgba(10, 10, 12, 0.88);
+            border-top: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 12px 20px;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+        .action-btn {
+            padding: 10px 26px;
+            font-family: inherit;
+            font-size: 1.3rem;
+            letter-spacing: 1.5px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            text-transform: uppercase;
+            transition: all 0.2s;
+        }
+        .btn-sync {
+            background: rgba(168, 85, 247, 0.25);
+            border: 1px solid var(--accent-color);
+            color: #fff;
+        }
+        .btn-sync:hover { background: var(--accent-color); box-shadow: 0 0 20px var(--accent-glow); }
+        .btn-reset {
+            background: rgba(249, 72, 104, 0.22);
+            border: 1px solid var(--red-side);
+            color: #fff;
+        }
+        .btn-reset:hover { background: var(--red-side); box-shadow: 0 0 20px rgba(249, 72, 104, 0.5); }
+
+        .ocr-notice {
+            display: none;
+            background: rgba(168, 85, 247, 0.14);
+            border: 1px solid rgba(168, 85, 247, 0.45);
+            color: #e9d5ff;
+            border-radius: 6px;
+            padding: 10px 16px;
+            margin-bottom: 16px;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+            font-size: 0.9rem;
+            letter-spacing: 0.2px;
+        }
+        .ocr-notice.show { display: block; }
+
+        /* Remove number input spinners */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
+        input[type=number] { -moz-appearance: textfield; }
+
+        @media (max-width: 1280px) {
+            .scoreboard-grid { grid-template-columns: 1fr; }
+            .kda-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="blob-container">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div id="save-status">READY</div>
+
+    <div class="container">
+        <div class="header-row">
+            <h1>IN-GAME SCORE &amp; KDA CONTROL</h1>
+
+            <div class="controls-strip">
+                <div class="mode-switch" title="Choose whether live scoreboard overlays read from this manual controller or ScoreSight OCR">
+                    <button id="btn-mode-manual" class="mode-btn" onclick="setMode('manual')">MANUAL</button>
+                    <button id="btn-mode-ocr" class="mode-btn" onclick="setMode('ocr')">SCORESIGHT OCR</button>
+                </div>
+
+                <label class="toggle-label" title="Automatically set team Kill Score to the sum of its 5 players' Kills">
+                    <input type="checkbox" id="toggle-auto-kills" onchange="toggleAutoSync('autoSyncKills', this.checked)">
+                    AUTO-SYNC KILLS FROM KDA
+                </label>
+
+                <label class="toggle-label" title="Automatically set scoreboard Gold from the sum of its 5 players' Gold">
+                    <input type="checkbox" id="toggle-auto-gold" onchange="toggleAutoSync('autoSyncGold', this.checked)">
+                    AUTO-SYNC GOLD FROM PLAYERS
+                </label>
+            </div>
+        </div>
+
+        <div id="ocr-notice" class="ocr-notice">
+            <strong>OCR Mode Active:</strong> Live scoreboard overlays (<code>scoreboardocr.html</code> / <code>scoreboardcostumocr.html</code>) are currently reading from ScoreSight OCR (<code>localhost:14337/MLBB.json</code>). Switch back to <strong>MANUAL</strong> to drive them from this panel. Player KDA edits below still update post-game and MVP overlays.
+        </div>
+
+        <!-- LIVE SCOREBOARD PANEL -->
+        <div class="scoreboard-grid">
+            <!-- BLUE TEAM -->
+            <div class="glass-panel team-panel blue">
+                <div class="team-header">
+                    <div class="team-title" id="blue-team-name">BLUE TEAM</div>
+                    <div class="series-box">
+                        <span>SERIES:</span>
+                        <button class="btn-step btn-step-sm" onclick="adjustSeriesScore('blueteam', -1)">-</button>
+                        <input type="number" id="blue-series" style="width:44px; height:30px; text-align:center; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; color:#fff; font-family:inherit; font-size:1.3rem;" onchange="setSeriesScore('blueteam', this.value)">
+                        <button class="btn-step btn-step-sm" onclick="adjustSeriesScore('blueteam', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="kill-hero">
+                    <span class="kill-label">IN-GAME KILLS</span>
+                    <div class="stepper-lg">
+                        <button class="btn-step btn-step-lg" onclick="adjustScoreField('blue', 'kills', -1)">-</button>
+                        <input type="number" id="blue-kills" min="0" onchange="setScoreField('blue', 'kills', this.value)">
+                        <button class="btn-step btn-step-lg" onclick="adjustScoreField('blue', 'kills', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="obj-grid">
+                    <div class="obj-card">
+                        <label>GOLD</label>
+                        <div class="gold-input-row">
+                            <input type="text" id="blue-gold" placeholder="0" onchange="setGoldField('blue', this.value)">
+                        </div>
+                        <div class="gold-quick">
+                            <button class="btn-step" onclick="adjustGold('blue', -1000)">-1K</button>
+                            <button class="btn-step" onclick="adjustGold('blue', 500)">+500</button>
+                            <button class="btn-step" onclick="adjustGold('blue', 1000)">+1K</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>TURRET</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'turret', -1)">-</button>
+                            <input type="number" id="blue-turret" min="0" max="9" onchange="setObjective('blue', 'turret', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'turret', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>LORD</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'lord', -1)">-</button>
+                            <input type="number" id="blue-lord" min="0" max="9" onchange="setObjective('blue', 'lord', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'lord', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>TURTLE</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'turtle', -1)">-</button>
+                            <input type="number" id="blue-turtle" min="0" max="9" onchange="setObjective('blue', 'turtle', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('blue', 'turtle', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER TIMER -->
+            <div class="glass-panel timer-panel">
+                <div class="timer-label">IN-GAME TIMER</div>
+                <div class="timer-readout" id="timer-display">00:00</div>
+
+                <div class="timer-btn-row">
+                    <button id="btn-timer-toggle" class="timer-btn primary" onclick="toggleTimer()">START</button>
+                    <button class="timer-btn danger" onclick="resetTimer()">RESET</button>
+                </div>
+
+                <div class="timer-btn-row">
+                    <button class="timer-btn" onclick="nudgeTimer(-10)">-10S</button>
+                    <button class="timer-btn" onclick="nudgeTimer(10)">+10S</button>
+                    <button class="timer-btn" onclick="nudgeTimer(60)">+1M</button>
+                </div>
+
+                <div class="timer-set-row">
+                    <input type="text" id="timer-manual-input" placeholder="MM:SS" maxlength="5">
+                    <button class="timer-btn" style="flex: 0 0 70px;" onclick="applyManualTimerInput()">SET</button>
+                </div>
+            </div>
+
+            <!-- RED TEAM -->
+            <div class="glass-panel team-panel red">
+                <div class="team-header">
+                    <div class="team-title" id="red-team-name">RED TEAM</div>
+                    <div class="series-box">
+                        <span>SERIES:</span>
+                        <button class="btn-step btn-step-sm" onclick="adjustSeriesScore('redteam', -1)">-</button>
+                        <input type="number" id="red-series" style="width:44px; height:30px; text-align:center; background:var(--input-bg); border:1px solid var(--input-border); border-radius:4px; color:#fff; font-family:inherit; font-size:1.3rem;" onchange="setSeriesScore('redteam', this.value)">
+                        <button class="btn-step btn-step-sm" onclick="adjustSeriesScore('redteam', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="kill-hero">
+                    <span class="kill-label">IN-GAME KILLS</span>
+                    <div class="stepper-lg">
+                        <button class="btn-step btn-step-lg" onclick="adjustScoreField('red', 'kills', -1)">-</button>
+                        <input type="number" id="red-kills" min="0" onchange="setScoreField('red', 'kills', this.value)">
+                        <button class="btn-step btn-step-lg" onclick="adjustScoreField('red', 'kills', 1)">+</button>
+                    </div>
+                </div>
+
+                <div class="obj-grid">
+                    <div class="obj-card">
+                        <label>GOLD</label>
+                        <div class="gold-input-row">
+                            <input type="text" id="red-gold" placeholder="0" onchange="setGoldField('red', this.value)">
+                        </div>
+                        <div class="gold-quick">
+                            <button class="btn-step" onclick="adjustGold('red', -1000)">-1K</button>
+                            <button class="btn-step" onclick="adjustGold('red', 500)">+500</button>
+                            <button class="btn-step" onclick="adjustGold('red', 1000)">+1K</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>TURRET</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'turret', -1)">-</button>
+                            <input type="number" id="red-turret" min="0" max="9" onchange="setObjective('red', 'turret', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'turret', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>LORD</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'lord', -1)">-</button>
+                            <input type="number" id="red-lord" min="0" max="9" onchange="setObjective('red', 'lord', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'lord', 1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="obj-card">
+                        <label>TURTLE</label>
+                        <div class="stepper-sm">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'turtle', -1)">-</button>
+                            <input type="number" id="red-turtle" min="0" max="9" onchange="setObjective('red', 'turtle', this.value)">
+                            <button class="btn-step btn-step-sm" onclick="adjustObjective('red', 'turtle', 1)">+</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PLAYER KDA & STATS -->
+        <div class="kda-grid">
+            <div class="glass-panel kda-panel blue">
+                <div class="kda-header">
+                    <h2 id="blue-kda-title">BLUE TEAM KDA</h2>
+                    <div class="kda-summary" id="blue-kda-summary">TOTAL K/D/A: 0/0/0 | GOLD: 0</div>
+                </div>
+                <div class="table-wrap">
+                    <table id="blue-kda-table">
+                        <thead>
+                            <tr>
+                                <th>PLAYER</th>
+                                <th>KILLS</th>
+                                <th>DEATHS</th>
+                                <th>ASSISTS</th>
+                                <th>LVL</th>
+                                <th>GOLD</th>
+                                <th>SPELL</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="glass-panel kda-panel red">
+                <div class="kda-header">
+                    <h2 id="red-kda-title">RED TEAM KDA</h2>
+                    <div class="kda-summary" id="red-kda-summary">TOTAL K/D/A: 0/0/0 | GOLD: 0</div>
+                </div>
+                <div class="table-wrap">
+                    <table id="red-kda-table">
+                        <thead>
+                            <tr>
+                                <th>PLAYER</th>
+                                <th>KILLS</th>
+                                <th>DEATHS</th>
+                                <th>ASSISTS</th>
+                                <th>LVL</th>
+                                <th>GOLD</th>
+                                <th>SPELL</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="action-btn btn-sync" onclick="syncTimerToPostgame()">SYNC TIMER TO POSTGAME</button>
+        <button id="btn-reset-all" class="action-btn btn-reset" onclick="handleResetClick()">RESET IN-GAME STATS</button>
+    </div>
+
+    <script>
+        let ingameState = {
+            mode: 'manual',
+            autoSyncKills: true,
+            autoSyncGold: false,
+            blue: { kills: 0, gold: '0', turret: 0, lord: 0, turtle: 0 },
+            red: { kills: 0, gold: '0', turret: 0, lord: 0, turtle: 0 },
+            timer: { seconds: 0, running: false, updatedAt: null }
+        };
+        let matchData = null;
+        let ws = null;
+        let localTimerTick = null;
+        let resetStage = 0;
+        let resetTimeout = null;
+
+        // ── HELPERS ───────────────────────────────────────────────────────────
+        function setStatus(text, cls = '') {
+            const el = document.getElementById('save-status');
+            el.textContent = text;
+            el.className = cls;
+        }
+
+        function secondsToTime(sec) {
+            const s = Math.max(0, parseInt(sec, 10) || 0);
+            const m = Math.floor(s / 60);
+            const rem = s % 60;
+            return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+        }
+
+        function timeToSeconds(str) {
+            if (!str || typeof str !== 'string') return 0;
+            const clean = str.trim();
+            if (clean.includes(':')) {
+                const [m, s] = clean.split(':').map(v => parseInt(v, 10) || 0);
+                return Math.max(0, m * 60 + s);
+            }
+            return Math.max(0, parseInt(clean, 10) || 0);
+        }
+
+        function getCurrentTimerSeconds() {
+            const t = ingameState.timer || { seconds: 0, running: false, updatedAt: null };
+            const base = parseInt(t.seconds, 10) || 0;
+            if (t.running && t.updatedAt) {
+                const elapsed = Math.floor((Date.now() - t.updatedAt) / 1000);
+                return Math.max(0, base + Math.max(0, elapsed));
+            }
+            return Math.max(0, base);
+        }
+
+        function parseKDA(kdaStr) {
+            if (!kdaStr || typeof kdaStr !== 'string') return [0, 0, 0];
+            const parts = kdaStr.split('/').map(v => Math.max(0, parseInt(v, 10) || 0));
+            return [parts[0] || 0, parts[1] || 0, parts[2] || 0];
+        }
+
+        function parseGoldNumber(val) {
+            if (typeof val === 'number') return val;
+            const str = String(val || '0').trim().toUpperCase();
+            if (str.endsWith('K')) {
+                const num = parseFloat(str.slice(0, -1));
+                return isNaN(num) ? 0 : Math.round(num * 1000);
+            }
+            const num = parseInt(str.replace(/[^\d]/g, ''), 10);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatScoreboardGold(num) {
+            const n = Math.max(0, Math.round(num || 0));
+            if (n >= 10000) {
+                return (n / 1000).toFixed(1) + 'K';
+            }
+            return String(n);
+        }
+
+        function sideToTeamKey(side) {
+            return side === 'blue' ? 'blueteam' : 'redteam';
+        }
+
+        // ── NETWORKING ────────────────────────────────────────────────────────
+        async function saveIngameState() {
+            setStatus('SAVING...', 'status-saving');
+            try {
+                await fetch('/api/ingamescore', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(ingameState)
+                });
+                setStatus('SAVED', 'status-saved');
+                setTimeout(() => setStatus('READY'), 1500);
+            } catch (e) {
+                console.error('Failed saving ingamescore:', e);
+                setStatus('ERROR');
+            }
+        }
+
+        async function saveMatchData() {
+            if (!matchData) return;
+            setStatus('SAVING...', 'status-saving');
+            try {
+                await fetch('/api/matchdata', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(matchData)
+                });
+                setStatus('SAVED', 'status-saved');
+                setTimeout(() => setStatus('READY'), 1500);
+            } catch (e) {
+                console.error('Failed saving matchdata:', e);
+                setStatus('ERROR');
+            }
+        }
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'ingamescore_update' && msg.data) {
+                        ingameState = msg.data;
+                        renderScoreboardControls();
+                    } else if (msg.type === 'matchdata_update' && msg.data) {
+                        matchData = msg.data;
+                        renderMatchDataControls();
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => setTimeout(connectWebSocket, 3000);
+        }
+
+        // ── RENDERING ─────────────────────────────────────────────────────────
+        function setInputIfNotFocused(id, value) {
+            const el = document.getElementById(id);
+            if (el && document.activeElement !== el) {
+                el.value = value;
+            }
+        }
+
+        function renderScoreboardControls() {
+            const isManual = ingameState.mode !== 'ocr';
+            document.getElementById('btn-mode-manual').className = 'mode-btn' + (isManual ? ' active-manual' : '');
+            document.getElementById('btn-mode-ocr').className = 'mode-btn' + (!isManual ? ' active-ocr' : '');
+            document.getElementById('ocr-notice').classList.toggle('show', !isManual);
+
+            document.getElementById('toggle-auto-kills').checked = !!ingameState.autoSyncKills;
+            document.getElementById('toggle-auto-gold').checked = !!ingameState.autoSyncGold;
+
+            const blue = ingameState.blue || {};
+            const red = ingameState.red || {};
+
+            setInputIfNotFocused('blue-kills', blue.kills ?? 0);
+            setInputIfNotFocused('blue-gold', blue.gold ?? '0');
+            setInputIfNotFocused('blue-turret', blue.turret ?? 0);
+            setInputIfNotFocused('blue-lord', blue.lord ?? 0);
+            setInputIfNotFocused('blue-turtle', blue.turtle ?? 0);
+
+            setInputIfNotFocused('red-kills', red.kills ?? 0);
+            setInputIfNotFocused('red-gold', red.gold ?? '0');
+            setInputIfNotFocused('red-turret', red.turret ?? 0);
+            setInputIfNotFocused('red-lord', red.lord ?? 0);
+            setInputIfNotFocused('red-turtle', red.turtle ?? 0);
+
+            renderTimerUI();
+        }
+
+        function renderTimerUI() {
+            const running = !!(ingameState.timer && ingameState.timer.running);
+            const display = document.getElementById('timer-display');
+            const toggleBtn = document.getElementById('btn-timer-toggle');
+
+            display.textContent = secondsToTime(getCurrentTimerSeconds());
+            display.classList.toggle('running', running);
+
+            toggleBtn.textContent = running ? 'PAUSE' : 'START';
+            toggleBtn.classList.toggle('paused', running);
+
+            if (localTimerTick) clearInterval(localTimerTick);
+            if (running) {
+                localTimerTick = setInterval(() => {
+                    display.textContent = secondsToTime(getCurrentTimerSeconds());
+                }, 500);
+            } else {
+                localTimerTick = null;
+            }
+        }
+
+        function renderMatchDataControls() {
+            if (!matchData || !matchData.teamdata) return;
+            const blue = matchData.teamdata.blueteam;
+            const red = matchData.teamdata.redteam;
+
+            document.getElementById('blue-team-name').textContent = blue.teamname || 'BLUE TEAM';
+            document.getElementById('red-team-name').textContent = red.teamname || 'RED TEAM';
+            document.getElementById('blue-kda-title').textContent = `${blue.teamname || 'BLUE TEAM'} KDA`;
+            document.getElementById('red-kda-title').textContent = `${red.teamname || 'RED TEAM'} KDA`;
+
+            setInputIfNotFocused('blue-series', blue.score || '0');
+            setInputIfNotFocused('red-series', red.score || '0');
+
+            renderKdaTable('blue', 'blueteam', 'blue-kda-table', 'blue-kda-summary');
+            renderKdaTable('red', 'redteam', 'red-kda-table', 'red-kda-summary');
+        }
+
+        const BATTLE_SPELLS = [
+            "idle", "Aegis", "Arrival", "Execute", "Flameshot", "Flicker",
+            "Inspire", "Petrify", "Purify", "Retribution",
+            "Bloody_Retributio", "Flame Retribution", "Ice Retribution",
+            "Revitalize", "Sprint", "Vengeance"
+        ];
+
+        function renderKdaTable(side, teamKey, tableId, summaryId) {
+            const tbody = document.querySelector(`#${tableId} tbody`);
+            const players = matchData.teamdata[teamKey].playerlist || [];
+            let sumK = 0, sumD = 0, sumA = 0, sumGold = 0;
+
+            tbody.innerHTML = '';
+            players.forEach((p, idx) => {
+                const [k, d, a] = parseKDA(p.KDA);
+                const gold = parseInt(p.gold, 10) || 0;
+                const lvl = parseInt(p.level, 10) || 0;
+                sumK += k; sumD += d; sumA += a; sumGold += gold;
+
+                const heroSrc = p.hero ? `Assets/HeroPick/${p.hero}.png` : 'Assets/HeroPick/idle.png';
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>
+                        <div class="player-cell">
+                            <img src="${heroSrc}" class="hero-thumb" onerror="this.src='Assets/HeroPick/idle.png'">
+                            <div class="player-meta">
+                                <span class="player-nick">${p.name || 'Player ' + (idx + 1)}</span>
+                                <span class="player-kda-badge">${k}/${d}/${a}</span>
+                            </div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="kda-stepper kda-k">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 0, -1)">-</button>
+                            <input type="number" min="0" value="${k}" onchange="setKDA('${side}', ${idx}, 0, this.value)">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 0, 1)">+</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="kda-stepper kda-d">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 1, -1)">-</button>
+                            <input type="number" min="0" value="${d}" onchange="setKDA('${side}', ${idx}, 1, this.value)">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 1, 1)">+</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="kda-stepper kda-a">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 2, -1)">-</button>
+                            <input type="number" min="0" value="${a}" onchange="setKDA('${side}', ${idx}, 2, this.value)">
+                            <button class="btn-step btn-step-xs" onclick="adjustKDA('${side}', ${idx}, 2, 1)">+</button>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="kda-stepper">
+                            <button class="btn-step btn-step-xs" onclick="adjustPlayerField('${side}', ${idx}, 'level', -1)">-</button>
+                            <input type="number" class="lvl-input" min="0" max="15" value="${lvl}" onchange="setPlayerField('${side}', ${idx}, 'level', this.value)">
+                            <button class="btn-step btn-step-xs" onclick="adjustPlayerField('${side}', ${idx}, 'level', 1)">+</button>
+                        </div>
+                    </td>
+                    <td>
+                        <input type="number" class="pgold-input" min="0" step="100" value="${gold}" onchange="setPlayerField('${side}', ${idx}, 'gold', this.value)">
+                    </td>
+                    <td>
+                        <select class="spell-select" onchange="setPlayerSpell('${side}', ${idx}, this.value)">
+                            ${BATTLE_SPELLS.map(sp => {
+                                const label = sp === 'idle' ? '-- None --' : sp.replace(/_/g, ' ').replace(/Retributio$/i, 'Retribution');
+                                const selected = (p.spell || 'idle') === sp ? 'selected' : '';
+                                return `<option value="${sp}" ${selected}>${label}</option>`;
+                            }).join('')}
+                        </select>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            document.getElementById(summaryId).textContent = `TOTAL K/D/A: ${sumK}/${sumD}/${sumA} | GOLD: ${formatScoreboardGold(sumGold)}`;
+        }
+
+        // ── ACTIONS: MODE & SCOREBOARD ────────────────────────────────────────
+        function setMode(mode) {
+            ingameState.mode = mode;
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function toggleAutoSync(field, checked) {
+            ingameState[field] = checked;
+            if (checked && matchData) {
+                if (field === 'autoSyncKills') {
+                    syncKillsFromPlayers('blue');
+                    syncKillsFromPlayers('red');
+                } else if (field === 'autoSyncGold') {
+                    syncGoldFromPlayers('blue');
+                    syncGoldFromPlayers('red');
+                }
+            }
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function adjustScoreField(side, field, delta) {
+            const cur = parseInt(ingameState[side][field], 10) || 0;
+            ingameState[side][field] = Math.max(0, cur + delta);
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function setScoreField(side, field, val) {
+            ingameState[side][field] = Math.max(0, parseInt(val, 10) || 0);
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function setGoldField(side, val) {
+            const clean = String(val || '0').trim().toUpperCase();
+            ingameState[side].gold = clean || '0';
+            if (matchData && matchData.teamdata) {
+                matchData.teamdata[sideToTeamKey(side)].totalgold = parseGoldNumber(clean);
+                saveMatchData();
+            }
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function adjustGold(side, delta) {
+            const curNum = parseGoldNumber(ingameState[side].gold);
+            const nextNum = Math.max(0, curNum + delta);
+            ingameState[side].gold = formatScoreboardGold(nextNum);
+            if (matchData && matchData.teamdata) {
+                matchData.teamdata[sideToTeamKey(side)].totalgold = nextNum;
+                saveMatchData();
+            }
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function adjustObjective(side, field, delta) {
+            const cur = parseInt(ingameState[side][field], 10) || 0;
+            const next = Math.max(0, Math.min(9, cur + delta));
+            setObjective(side, field, next);
+        }
+
+        function setObjective(side, field, val) {
+            const next = Math.max(0, Math.min(9, parseInt(val, 10) || 0));
+            ingameState[side][field] = next;
+            if (matchData && matchData.teamdata) {
+                matchData.teamdata[sideToTeamKey(side)][field] = next;
+                saveMatchData();
+            }
+            renderScoreboardControls();
+            saveIngameState();
+        }
+
+        function adjustSeriesScore(teamKey, delta) {
+            if (!matchData || !matchData.teamdata) return;
+            const cur = parseInt(matchData.teamdata[teamKey].score, 10) || 0;
+            setSeriesScore(teamKey, Math.max(0, cur + delta));
+        }
+
+        function setSeriesScore(teamKey, val) {
+            if (!matchData || !matchData.teamdata) return;
+            matchData.teamdata[teamKey].score = String(Math.max(0, parseInt(val, 10) || 0));
+            renderMatchDataControls();
+            saveMatchData();
+        }
+
+        function setPlayerSpell(side, idx, val) {
+            if (!matchData || !matchData.teamdata) return;
+            matchData.teamdata[sideToTeamKey(side)].playerlist[idx].spell = val;
+            saveMatchData();
+        }
+
+        // ── ACTIONS: TIMER ────────────────────────────────────────────────────
+        function toggleTimer() {
+            const curSec = getCurrentTimerSeconds();
+            const isRunning = !!(ingameState.timer && ingameState.timer.running);
+            if (isRunning) {
+                ingameState.timer = { seconds: curSec, running: false, updatedAt: null };
+            } else {
+                ingameState.timer = { seconds: curSec, running: true, updatedAt: Date.now() };
+            }
+            renderTimerUI();
+            saveIngameState();
+        }
+
+        function resetTimer() {
+            ingameState.timer = { seconds: 0, running: false, updatedAt: null };
+            renderTimerUI();
+            saveIngameState();
+        }
+
+        function nudgeTimer(delta) {
+            const curSec = getCurrentTimerSeconds();
+            const nextSec = Math.max(0, curSec + delta);
+            const isRunning = !!(ingameState.timer && ingameState.timer.running);
+            ingameState.timer = {
+                seconds: nextSec,
+                running: isRunning,
+                updatedAt: isRunning ? Date.now() : null
+            };
+            renderTimerUI();
+            saveIngameState();
+        }
+
+        function applyManualTimerInput() {
+            const input = document.getElementById('timer-manual-input');
+            const secs = timeToSeconds(input.value);
+            const isRunning = !!(ingameState.timer && ingameState.timer.running);
+            ingameState.timer = {
+                seconds: secs,
+                running: isRunning,
+                updatedAt: isRunning ? Date.now() : null
+            };
+            input.value = '';
+            renderTimerUI();
+            saveIngameState();
+        }
+
+        // ── ACTIONS: PLAYER KDA / LVL / GOLD ──────────────────────────────────
+        function syncKillsFromPlayers(side) {
+            if (!matchData || !matchData.teamdata) return;
+            const players = matchData.teamdata[sideToTeamKey(side)].playerlist || [];
+            let totalKills = 0;
+            players.forEach(p => { totalKills += parseKDA(p.KDA)[0]; });
+            ingameState[side].kills = totalKills;
+        }
+
+        function syncGoldFromPlayers(side) {
+            if (!matchData || !matchData.teamdata) return;
+            const teamKey = sideToTeamKey(side);
+            const players = matchData.teamdata[teamKey].playerlist || [];
+            let totalGold = 0;
+            players.forEach(p => { totalGold += parseInt(p.gold, 10) || 0; });
+            matchData.teamdata[teamKey].totalgold = totalGold;
+            ingameState[side].gold = formatScoreboardGold(totalGold);
+        }
+
+        function adjustKDA(side, idx, partIndex, delta) {
+            if (!matchData || !matchData.teamdata) return;
+            const p = matchData.teamdata[sideToTeamKey(side)].playerlist[idx];
+            const parts = parseKDA(p.KDA);
+            parts[partIndex] = Math.max(0, parts[partIndex] + delta);
+            p.KDA = `${parts[0]}/${parts[1]}/${parts[2]}`;
+
+            if (partIndex === 0 && ingameState.autoSyncKills) {
+                syncKillsFromPlayers(side);
+                renderScoreboardControls();
+                saveIngameState();
+            }
+            renderMatchDataControls();
+            saveMatchData();
+        }
+
+        function setPlayerSpell(side, idx, val) {
+            if (!matchData || !matchData.teamdata) return;
+            matchData.teamdata[sideToTeamKey(side)].playerlist[idx].spell = val;
+            saveMatchData();
+        }
+
+        function setKDA(side, idx, partIndex, val) {
+            if (!matchData || !matchData.teamdata) return;
+            const p = matchData.teamdata[sideToTeamKey(side)].playerlist[idx];
+            const parts = parseKDA(p.KDA);
+            parts[partIndex] = Math.max(0, parseInt(val, 10) || 0);
+            p.KDA = `${parts[0]}/${parts[1]}/${parts[2]}`;
+
+            if (partIndex === 0 && ingameState.autoSyncKills) {
+                syncKillsFromPlayers(side);
+                renderScoreboardControls();
+                saveIngameState();
+            }
+            renderMatchDataControls();
+            saveMatchData();
+        }
+
+        function setPlayerSpell(side, idx, val) {
+            if (!matchData || !matchData.teamdata) return;
+            matchData.teamdata[sideToTeamKey(side)].playerlist[idx].spell = val;
+            saveMatchData();
+        }
+
+        function adjustPlayerField(side, idx, field, delta) {
+            if (!matchData || !matchData.teamdata) return;
+            const p = matchData.teamdata[sideToTeamKey(side)].playerlist[idx];
+            const cur = parseInt(p[field], 10) || 0;
+            let next = Math.max(0, cur + delta);
+            if (field === 'level') next = Math.min(15, next);
+            setPlayerField(side, idx, field, next);
+        }
+
+        function setPlayerField(side, idx, field, val) {
+            if (!matchData || !matchData.teamdata) return;
+            const teamKey = sideToTeamKey(side);
+            const p = matchData.teamdata[teamKey].playerlist[idx];
+            let next = Math.max(0, parseInt(val, 10) || 0);
+            if (field === 'level') next = Math.min(15, next);
+            p[field] = next;
+
+            if (field === 'gold') {
+                let totalGold = 0;
+                matchData.teamdata[teamKey].playerlist.forEach(pl => { totalGold += parseInt(pl.gold, 10) || 0; });
+                matchData.teamdata[teamKey].totalgold = totalGold;
+                if (ingameState.autoSyncGold) {
+                    ingameState[side].gold = formatScoreboardGold(totalGold);
+                    renderScoreboardControls();
+                    saveIngameState();
+                }
+            }
+            renderMatchDataControls();
+            saveMatchData();
+        }
+
+        function setPlayerSpell(side, idx, val) {
+            if (!matchData || !matchData.teamdata) return;
+            matchData.teamdata[sideToTeamKey(side)].playerlist[idx].spell = val;
+            saveMatchData();
+        }
+
+        // ── ACTIONS: SYNC & RESET ─────────────────────────────────────────────
+        function syncTimerToPostgame() {
+            if (!matchData) return;
+            matchData.game_duration = secondsToTime(getCurrentTimerSeconds());
+            saveMatchData();
+        }
+
+        function handleResetClick() {
+            const btn = document.getElementById('btn-reset-all');
+            if (resetStage === 0) {
+                resetStage = 1;
+                btn.textContent = 'CONFIRM RESET?';
+                btn.style.background = '#dc2626';
+                resetTimeout = setTimeout(() => {
+                    resetStage = 0;
+                    btn.textContent = 'RESET IN-GAME STATS';
+                    btn.style.background = '';
+                }, 2500);
+            } else {
+                clearTimeout(resetTimeout);
+                resetStage = 0;
+                btn.textContent = 'RESET IN-GAME STATS';
+                btn.style.background = '';
+                executeReset();
+            }
+        }
+
+        function executeReset() {
+            ingameState.blue = { kills: 0, gold: '0', turret: 0, lord: 0, turtle: 0 };
+            ingameState.red = { kills: 0, gold: '0', turret: 0, lord: 0, turtle: 0 };
+            ingameState.timer = { seconds: 0, running: false, updatedAt: null };
+            saveIngameState();
+            renderScoreboardControls();
+
+            if (matchData && matchData.teamdata) {
+                matchData.game_duration = '00:00';
+                ['blueteam', 'redteam'].forEach(teamKey => {
+                    matchData.teamdata[teamKey].totalgold = 0;
+                    matchData.teamdata[teamKey].turret = 0;
+                    matchData.teamdata[teamKey].lord = 0;
+                    matchData.teamdata[teamKey].turtle = 0;
+                    matchData.teamdata[teamKey].playerlist.forEach(p => {
+                        p.level = 0;
+                        p.gold = 0;
+                        p.KDA = '0/0/0';
+                    });
+                });
+                saveMatchData();
+                renderMatchDataControls();
+            }
+        }
+
+        // Format MM:SS input while typing
+        document.getElementById('timer-manual-input').addEventListener('input', (e) => {
+            let val = e.target.value.replace(/\D/g, '').slice(0, 4);
+            if (val.length > 2) val = val.slice(0, 2) + ':' + val.slice(2);
+            e.target.value = val;
+        });
+
+        // ── INIT ──────────────────────────────────────────────────────────────
+        Promise.all([
+            fetch('/api/ingamescore').then(r => r.json()),
+            fetch('/api/matchdata').then(r => r.json())
+        ]).then(([igData, mData]) => {
+            if (igData && igData.blue) ingameState = igData;
+            matchData = mData;
+            renderScoreboardControls();
+            renderMatchDataControls();
+            connectWebSocket();
+        }).catch(err => console.error('Init error:', err));
+    </script>
+</body>
+</html>

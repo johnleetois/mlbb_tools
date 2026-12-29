@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Post-Game Match Highlights</title>
+    <style>
+        @font-face {
+            font-family: 'Big Noodle Titling';
+            src: url('Assets/Font/big_noodle_titling.ttf') format('truetype');
+        }
+
+        :root {
+            --accent: #A855F7;
+            --accent-2: #00D2FF;
+            --danger: #FF2A55;
+            --panel-bg: rgba(10, 12, 18, 0.88);
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        html, body {
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            background: transparent;
+            font-family: 'Big Noodle Titling', sans-serif;
+            color: #fff;
+        }
+
+        .stage {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            opacity: 0;
+            transform: scale(1.02);
+            transition: opacity 0.35s ease, transform 0.45s cubic-bezier(0.16, 1, 0.3, 1);
+            pointer-events: none;
+            background: #000;
+        }
+
+        .stage.visible {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        #highlight-video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+            background: #000;
+        }
+
+        /* Subtle broadcast vignette + top/bottom edge bars */
+        .frame-overlay {
+            position: absolute;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 110px rgba(0, 0, 0, 0.55);
+            border: 4px solid rgba(168, 85, 247, 0.35);
+        }
+
+        /* Top-left broadcast banner */
+        .banner-wrap {
+            position: absolute;
+            top: 42px;
+            left: 52px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 10px;
+            z-index: 10;
+        }
+
+        .banner-top-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .matchup-subbar {
+            padding: 6px 24px;
+            background: rgba(10, 12, 18, 0.82);
+            border-left: 6px solid var(--accent-2);
+            transform: skewX(-12deg);
+            font-size: 28px;
+            letter-spacing: 3px;
+            color: #e4e4e7;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+        }
+        .matchup-subbar span {
+            display: inline-block;
+            transform: skewX(12deg);
+        }
+
+        .banner-box {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            padding: 12px 34px 12px 24px;
+            background: var(--panel-bg);
+            border-left: 8px solid var(--accent);
+            border-top: 1px solid rgba(255, 255, 255, 0.14);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+            border-right: 1px solid rgba(255, 255, 255, 0.14);
+            transform: skewX(-12deg);
+            box-shadow: 0 12px 35px rgba(0, 0, 0, 0.65), 0 0 25px rgba(168, 85, 247, 0.3);
+        }
+
+        .banner-inner {
+            transform: skewX(12deg);
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .rec-dot {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--danger);
+            box-shadow: 0 0 14px var(--danger);
+            animation: pulse 1.2s infinite ease-in-out;
+            flex-shrink: 0;
+        }
+
+        .banner-text {
+            font-size: 54px;
+            letter-spacing: 4px;
+            line-height: 1;
+            text-transform: uppercase;
+            text-shadow: 0 2px 12px rgba(0, 0, 0, 0.8);
+        }
+
+        .speed-pill {
+            display: none;
+            padding: 10px 22px;
+            background: linear-gradient(135deg, var(--accent), var(--accent-2));
+            color: #fff;
+            font-size: 34px;
+            letter-spacing: 2px;
+            line-height: 1;
+            transform: skewX(-12deg);
+            box-shadow: 0 8px 25px rgba(0, 210, 255, 0.35);
+        }
+
+        .speed-pill span {
+            display: inline-block;
+            transform: skewX(12deg);
+        }
+
+        .speed-pill.show {
+            display: inline-flex;
+            align-items: center;
+        }
+
+        /* Paused badge */
+        .paused-pill {
+            display: none;
+            padding: 10px 22px;
+            background: rgba(234, 179, 8, 0.92);
+            color: #09090b;
+            font-size: 34px;
+            letter-spacing: 2px;
+            line-height: 1;
+            transform: skewX(-12deg);
+        }
+        .paused-pill span { display: inline-block; transform: skewX(12deg); }
+        .paused-pill.show { display: inline-flex; align-items: center; }
+
+        /* Bottom bar + progress */
+        .bottom-hud {
+            position: absolute;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 10;
+        }
+
+        .bottom-meta {
+            display: flex;
+            justify-content: flex-end;
+            padding: 0 52px 18px 52px;
+        }
+
+        .next-pill {
+            display: none;
+            padding: 8px 22px;
+            background: rgba(10, 12, 18, 0.82);
+            border-right: 6px solid var(--accent-2);
+            transform: skewX(-12deg);
+            font-size: 28px;
+            letter-spacing: 2px;
+            color: #e4e4e7;
+        }
+        .next-pill span { display: inline-block; transform: skewX(12deg); }
+        .next-pill.show { display: inline-block; }
+
+        .progress-track {
+            width: 100%;
+            height: 8px;
+            background: rgba(255, 255, 255, 0.14);
+        }
+
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent), var(--accent-2));
+            box-shadow: 0 0 18px var(--accent);
+            transition: width 0.1s linear;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.35; transform: scale(0.85); }
+        }
+    </style>
+</head>
+<body>
+    <div id="stage" class="stage">
+        <video id="highlight-video" playsinline></video>
+        <div class="frame-overlay"></div>
+
+        <div class="banner-wrap">
+            <div class="banner-top-row">
+                <div class="banner-box">
+                    <div class="banner-inner">
+                        <div class="rec-dot"></div>
+                        <div id="banner-text" class="banner-text">MATCH HIGHLIGHTS</div>
+                    </div>
+                </div>
+                <div id="speed-pill" class="speed-pill"><span id="speed-text">0.5X SLOW-MO</span></div>
+                <div id="paused-pill" class="paused-pill"><span>PAUSED</span></div>
+            </div>
+            <div id="matchup-subbar" class="matchup-subbar" style="display:none;"><span id="matchup-text"></span></div>
+        </div>
+
+        <div class="bottom-hud">
+            <div class="bottom-meta">
+                <div id="next-pill" class="next-pill"><span id="next-text"></span></div>
+            </div>
+            <div class="progress-track">
+                <div id="progress-fill" class="progress-fill"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const stage = document.getElementById('stage');
+        const video = document.getElementById('highlight-video');
+        const bannerTextEl = document.getElementById('banner-text');
+        const speedPill = document.getElementById('speed-pill');
+        const speedTextEl = document.getElementById('speed-text');
+        const pausedPill = document.getElementById('paused-pill');
+        const nextPill = document.getElementById('next-pill');
+        const nextTextEl = document.getElementById('next-text');
+        const progressFill = document.getElementById('progress-fill');
+        const matchupSubbar = document.getElementById('matchup-subbar');
+        const matchupTextEl = document.getElementById('matchup-text');
+
+        let currentLoadedKey = null;
+        let endedReportedForKey = null;
+
+        function updateMatchupInfo(matchData) {
+            if (!matchData || !matchData.teamdata) return;
+            const blue = (matchData.teamdata.blueteam && matchData.teamdata.blueteam.teamname) || '';
+            const red = (matchData.teamdata.redteam && matchData.teamdata.redteam.teamname) || '';
+            const gameNum = matchData.game_number ? ` • GAME ${matchData.game_number}` : '';
+            if (blue || red) {
+                matchupTextEl.textContent = `${blue || 'BLUE'} VS ${red || 'RED'}${gameNum}`;
+                matchupSubbar.style.display = 'inline-block';
+            } else {
+                matchupSubbar.style.display = 'none';
+            }
+        }
+
+        function updateBadges(state) {
+            bannerTextEl.textContent = (state.bannerText || 'MATCH HIGHLIGHTS').toUpperCase();
+
+            const speed = Number(state.speed) || 1;
+            video.playbackRate = speed;
+            video.muted = !!state.muted;
+
+            if (Math.abs(speed - 1) > 0.01) {
+                speedTextEl.textContent = speed < 1 ? `${speed}X SLOW-MO` : `${speed}X SPEED`;
+                speedPill.classList.add('show');
+            } else {
+                speedPill.classList.remove('show');
+            }
+
+            pausedPill.classList.toggle('show', !!(state.active && !state.playing));
+
+            if (Array.isArray(state.queue) && state.queue.length > 0) {
+                nextTextEl.textContent = `NEXT UP: ${state.queue[0].name}`;
+                nextPill.classList.add('show');
+            } else {
+                nextPill.classList.remove('show');
+            }
+        }
+
+        function applyState(state, command) {
+            if (!state) return;
+            updateBadges(state);
+
+            if (!state.active || !state.currentClip) {
+                stage.classList.remove('visible');
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+                currentLoadedKey = null;
+                progressFill.style.width = '0%';
+                return;
+            }
+
+            stage.classList.add('visible');
+            const clipKey = `${state.currentClip.url}::${state.timestamp}`;
+
+            if (clipKey !== currentLoadedKey) {
+                currentLoadedKey = clipKey;
+                endedReportedForKey = null;
+                progressFill.style.width = '0%';
+                video.src = state.currentClip.url;
+                video.playbackRate = Number(state.speed) || 1;
+                video.muted = !!state.muted;
+                video.currentTime = 0;
+
+                if (state.playing) {
+                    const p = video.play();
+                    if (p && p.catch) {
+                        p.catch(() => {
+                            // Autoplay fallback if browser requires mute
+                            video.muted = true;
+                            video.play().catch(() => {});
+                        });
+                    }
+                }
+            } else {
+                if (state.playing) {
+                    if (video.paused) {
+                        video.play().catch(() => {});
+                    }
+                } else {
+                    if (!video.paused) {
+                        video.pause();
+                    }
+                }
+            }
+        }
+
+        video.addEventListener('timeupdate', () => {
+            if (video.duration && video.duration > 0) {
+                const pct = Math.min(100, (video.currentTime / video.duration) * 100);
+                progressFill.style.width = `${pct}%`;
+            }
+        });
+
+        video.addEventListener('ended', () => {
+            if (!currentLoadedKey || endedReportedForKey === currentLoadedKey) return;
+            endedReportedForKey = currentLoadedKey;
+            fetch('/api/highlights/control', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ action: 'ended' })
+            }).catch(() => {});
+        });
+
+        function connectWebSocket() {
+            const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+            const ws = new WebSocket(`${protocol}//${window.location.host}`);
+
+            ws.onopen = () => {
+                fetch('/api/highlights/state')
+                    .then(r => r.json())
+                    .then(st => applyState(st, 'init'))
+                    .catch(() => {});
+                fetch('/api/matchdata')
+                    .then(r => r.json())
+                    .then(md => updateMatchupInfo(md))
+                    .catch(() => {});
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'highlight_update' && msg.state) {
+                        applyState(msg.state, msg.command);
+                    } else if (msg.type === 'matchdata_update' && msg.data) {
+                        updateMatchupInfo(msg.data);
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => setTimeout(connectWebSocket, 3000);
+        }
+
+        connectWebSocket();
+    </script>
+</body>
+</html>

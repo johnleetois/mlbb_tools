@@ -1,0 +1,221 @@
+{
+  "game_duration": "00:00",
+  "game_number": "1",
+  "teamdata": {
+    "blueteam": {
+      "teamname": "",
+      "score": "",
+      "logo": "",
+      "totalgold": 7654,
+      "turret": 0,
+      "lord": 0,
+      "turtle": 0,
+      "playerlist": [
+        {
+          "name": "pao",
+          "lane": "none",
+          "hero": "Layla",
+          "banhero": "",
+          "level": "15",
+          "gold": "07654",
+          "KDA": "4/5/6",
+          "spell": "Inspire",
+          "itemlist": [
+            "Antique Cuirass",
+            "Boots",
+            "Clock of Destiny",
+            "Clock of Destiny",
+            "Clock of Destiny",
+            "Clock of Destiny"
+          ],
+          "photo": "Assets/player/UNITEAM/pao.png"
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "Enchanted Talisman",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "Endless Battle",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "Blade Armor",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "Vampire Mallet",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        }
+      ],
+      "teamfolder": "UNITEAM"
+    },
+    "redteam": {
+      "teamname": "",
+      "score": "",
+      "logo": "",
+      "totalgold": 6534,
+      "turret": 0,
+      "lord": 0,
+      "turtle": 0,
+      "playerlist": [
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "Angela",
+          "level": "15",
+          "gold": "06534",
+          "KDA": "9/90/98",
+          "spell": "",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        },
+        {
+          "name": "",
+          "lane": "none",
+          "hero": "",
+          "banhero": "",
+          "level": 0,
+          "gold": 0,
+          "KDA": "0/0/0",
+          "spell": "",
+          "itemlist": [
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle",
+            "idle"
+          ],
+          "photo": ""
+        }
+      ],
+      "teamfolder": "UNITEAM"
+    }
+  },
+  "winmatches": "none"
+}
