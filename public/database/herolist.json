@@ -131,5 +131,6 @@
     { "name": "Zetian", "img": "/Assets/HeroPick/zetian.png", "voice": "/Assets/Voicelines/zetian.ogg" },
     { "name": "Sora", "img": "/Assets/HeroPick/sora.png", "voice": "/Assets/Voicelines/sora.ogg" },
     { "name": "Marcel", "img": "/Assets/HeroPick/marcel.png", "voice": "/Assets/Voicelines/marcel.ogg" },
-    { "name": "Hirara", "img": "/Assets/HeroPick/hirara.png", "voice": "/Assets/Voicelines/hirara.ogg" }   
+    { "name": "Hirara", "img": "/Assets/HeroPick/hirara.png", "voice": "/Assets/Voicelines/hirara.ogg" },
+    { "name": "Dori", "img": "/Assets/HeroPick/dori.png", "voice": "/Assets/Voicelines/dori.mp3" }
 ]
