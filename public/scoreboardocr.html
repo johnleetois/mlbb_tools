@@ -1,127 +1,111 @@
 <!DOCTYPE html>
 <html lang="en">
-    <link rel="stylesheet" href="scoreboardocr.css">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Scoreboardocr</title>
-
+    <title>Scoreboard OCR</title>
+    <link rel="stylesheet" href="scoreboardocr.css">
 </head>
 <body>
-
-     <div class="scoreboard">
-
-        <div class="upper">
-            <div class="mapbox"></div>
-
-            <div class="logo">
-                <img id="displayImage1" src="" alt="">
+    <div class="scoreboard">
+        <div class="hud-bar">
+            <!-- BLUE TEAM LOGO -->
+            <div class="logo logo-blue">
+                <img id="displayImage1" src="Assets/Other/nologo.png" alt="">
             </div>
- 
 
-            <div class="uppermid">
-                <div class="frames">
-                    
-                </div>
-                <div class="number">
-                    <div id="bluelord" class="stat">0</div>
-                </div>
-                <div class="frames"></div>
-                <div class="frames2"></div>
-                <div class="number">
-                       <div id="bluetower" class="stat">0</div>
-                </div>
-                <div class="frames"></div>
-                <div class="frames2"></div>
-                <div class="golds">
-                    <div id="bluegold" class="stat">0</div>
-                </div>
-
-                <div class="framemid">
-                    <div class="killscore">
-                            <div id="homescore" class="stat">01</div>
+            <!-- CENTER TWO-ROW GRID -->
+            <div class="center-stack">
+                <!-- UPPER ROW: IN-GAME STATS & KILLS -->
+                <div class="upper">
+                    <div class="stat-group blue-stats">
+                        <div class="stat-cell">
+                            <img class="stat-icon" src="Assets/Other/lord.png" alt="Lord">
+                            <div id="bluelord" class="stat">0</div>
+                        </div>
+                        <div class="stat-cell">
+                            <img class="stat-icon" src="Assets/Other/tower.png" alt="Tower">
+                            <div id="bluetower" class="stat">0</div>
+                        </div>
+                        <div class="stat-cell gold-cell">
+                            <img class="stat-icon" src="Assets/Other/gold.png" alt="Gold">
+                            <div id="bluegold" class="stat">0</div>
+                        </div>
                     </div>
 
-                    <div class="midkillscore">
+                    <div class="center-kills">
+                        <div class="killscore kill-blue">
+                            <div id="homescore" class="stat">0</div>
+                        </div>
+                        <div class="vs-divider">VS</div>
+                        <div class="killscore kill-red">
+                            <div id="awayscore" class="stat">0</div>
+                        </div>
+                    </div>
+
+                    <div class="stat-group red-stats">
+                        <div class="stat-cell gold-cell">
+                            <div id="redgold" class="stat">0</div>
+                            <img class="stat-icon" src="Assets/Other/gold.png" alt="Gold">
+                        </div>
+                        <div class="stat-cell">
+                            <div id="redtower" class="stat">0</div>
+                            <img class="stat-icon" src="Assets/Other/tower.png" alt="Tower">
+                        </div>
+                        <div class="stat-cell">
+                            <div id="redlord" class="stat">0</div>
+                            <img class="stat-icon" src="Assets/Other/lord.png" alt="Lord">
+                        </div>
+                    </div>
+                </div>
+
+                <!-- LOWER ROW: TEAM NAMES, SERIES SCORE & TIMER -->
+                <div class="lower">
+                    <div class="team-row blue-team">
+                        <div class="teamname teamname-blue">
+                            <div id="name-box-1" class="name-box">BLUE TEAM</div>
+                        </div>
+                        <div class="score score-blue">
+                            <div id="name-box-2" class="name-box">0</div>
+                        </div>
+                    </div>
+
+                    <div class="timer-box">
                         <div id="timer" class="stat">00:00</div>
                     </div>
 
-                    <div class="killscore">
-                         <div id="awayscore" class="stat">02</div>
+                    <div class="team-row red-team">
+                        <div class="score score-red">
+                            <div id="name-box-9" class="name-box">0</div>
+                        </div>
+                        <div class="teamname teamname-red">
+                            <div id="name-box-8" class="name-box">RED TEAM</div>
+                        </div>
                     </div>
                 </div>
-                <div class="frames"></div>
-                <div class="golds">
-                    <div id="redgold" class="stat">0</div>
-
-                </div>
-           
-                <div class="frames"></div>
-                <div class="number">
-                        <div id="redtower" class="stat">0</div>
-                </div>
-                <div class="frames2"></div>
-                <div class="frames"></div>
-                <div class="number">
-                        <div id="redlord" class="stat">0</div>
-                </div>
-
             </div>
 
-            <div class="logo">
-                <img id="displayImage2" src="" alt="">
+            <!-- RED TEAM LOGO -->
+            <div class="logo logo-red">
+                <img id="displayImage2" src="Assets/Other/nologo.png" alt="">
             </div>
         </div>
 
-        <div class="lower">
-            <div class="mapbox"></div>
-            <div class="teamname">
-                <div id="name-box-1" class="name-box"></div>
-            </div>
-            <div class="teamname">
-                <div id="name-box-8" class="name-box"></div>
-            </div>
-            <div class="mapbox"></div>
+        <div class="hide">
+            <div id="name-box-3" class="name-box"></div>
+            <div id="name-box-4" class="name-box"></div>
+            <div id="name-box-5" class="name-box"></div>
+            <div id="name-box-6" class="name-box"></div>
+            <div id="name-box-7" class="name-box"></div>
+            <div id="name-box-10" class="name-box"></div>
+            <div id="name-box-11" class="name-box"></div>
+            <div id="name-box-12" class="name-box"></div>
+            <div id="name-box-13" class="name-box"></div>
+            <div id="name-box-14" class="name-box"></div>
         </div>
-
-        <div class="morelower">
-
-            <div class="morebox"></div>
-
-            <div class="score">
-                <div id="name-box-2" class="name-box"></div>
-            </div>
-
-            <div class="midmorebox"></div>
-
-            <div class="score">
-                <div id="name-box-9" class="name-box"></div>
-            </div>
-
-            <div class="morebox"></div>
-        </div>
-
-        
-      <div class="hide"> 
-        <div id="name-box-3" class="name-box"></div>
-        <div id="name-box-4" class="name-box"></div>
-        <div id="name-box-5" class="name-box"></div>
-        <div id="name-box-6" class="name-box"></div>
-        <div id="name-box-7" class="name-box"></div>
-        
-       
-        <div id="name-box-10" class="name-box"></div>
-        <div id="name-box-11" class="name-box"></div>
-        <div id="name-box-12" class="name-box"></div>
-        <div id="name-box-13" class="name-box"></div>
-        <div id="name-box-14" class="name-box"></div>
-        </div>
-
     </div>
 
-
- 
+    <script src="script/displaynicknamelogo.js"></script>
+    <script src="script/scoreboaedocr.js"></script>
 </body>
-    <script src="script/displaynicknamelogo.js"> </script>
-     <script src="script/scoreboaedocr.js"> </script>
 </html>

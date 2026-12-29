@@ -40,6 +40,6 @@
     "score2": ""
   },
   "config": {
-    "layout": "horizontal"
+    "layout": "vertical"
   }
 }

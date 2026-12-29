@@ -1,0 +1,18 @@
+{
+  "team1": {
+    "name": "TEAM ONE",
+    "logo": ""
+  },
+  "team2": {
+    "name": "TEAM TWO",
+    "logo": ""
+  },
+  "format": "BEST OF 3",
+  "timerFormat": "mmss",
+  "timer": {
+    "seconds": 300,
+    "duration": 300,
+    "running": false,
+    "updatedAt": null
+  }
+}

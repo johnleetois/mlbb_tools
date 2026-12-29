@@ -107,6 +107,9 @@ function setupTeamFolderWebSocket() {
                 if (msg.type === 'player_teams_update' && msg.data) {
                     applyTeamFoldersData(msg.data);
                 }
+                if (msg.type === 'tourlogo_update') {
+                    updateTourLogoPreview(msg.timestamp || Date.now());
+                }
             } catch (e) {}
         };
         teamFolderSocket.onclose = () => {
@@ -632,6 +635,76 @@ function resetSwapUI() {
     });
 }
 
+// --- TOURNAMENT LOGO UPLOAD ---
+
+function updateTourLogoPreview(ts) {
+    const preview = document.getElementById('tourlogo-preview');
+    if (preview) {
+        preview.src = `Assets/Other/tourlogo.png?t=${ts || Date.now()}`;
+    }
+}
+
+function setupTourLogoUpload() {
+    const input = document.getElementById('tourlogo-file');
+    const status = document.getElementById('tourlogo-status');
+    if (!input) return;
+
+    input.addEventListener('change', async (e) => {
+        const file = e.target.files[0];
+        if (!file) return;
+
+        if (status) {
+            status.style.color = '#eab308';
+            status.textContent = 'Uploading...';
+        }
+
+        try {
+            const formData = new FormData();
+            formData.append('file', file);
+            const res = await fetch('/api/upload-tourlogo', {
+                method: 'POST',
+                body: formData
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.message || 'Upload failed');
+
+            updateTourLogoPreview(data.timestamp || Date.now());
+            if (status) {
+                status.style.color = '#00FF8C';
+                status.textContent = 'Updated!';
+            }
+        } catch (err) {
+            console.error('Tourlogo upload error:', err);
+            if (status) {
+                status.style.color = '#ff4d4d';
+                status.textContent = 'Error!';
+            }
+        }
+    });
+}
+
+async function resetTourLogo() {
+    const status = document.getElementById('tourlogo-status');
+    const input = document.getElementById('tourlogo-file');
+    try {
+        const res = await fetch('/api/reset-tourlogo', { method: 'POST' });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.message || 'Reset failed');
+
+        if (input) input.value = '';
+        updateTourLogoPreview(data.timestamp || Date.now());
+        if (status) {
+            status.style.color = '#00FF8C';
+            status.textContent = 'Reset!';
+        }
+    } catch (err) {
+        if (status) {
+            status.style.color = '#eab308';
+            status.textContent = err.message;
+        }
+    }
+}
+
 // --- INITIALIZATION ---
 
 async function initializeApp() {
@@ -639,6 +712,7 @@ async function initializeApp() {
     await loadFromServer(); 
     setupAutoSave(); 
     setupLogoUpload(); 
+    setupTourLogoUpload();
     setupTeamFolderWebSocket();
 }
 

@@ -151,6 +151,39 @@
         .card-preview img { width: 100%; height: 100%; object-fit: cover; opacity: 0.7; transition: opacity 0.3s; }
         .tool-card:hover .card-preview img { opacity: 1; transform: scale(1.05); }
 
+        .fav-btn {
+            position: absolute; top: 10px; right: 10px; z-index: 3;
+            width: 34px; height: 34px; border-radius: 50%;
+            background: rgba(9, 9, 11, 0.72); border: 1px solid rgba(255, 255, 255, 0.18);
+            color: var(--text-muted); font-size: 1.15rem; line-height: 1;
+            display: flex; align-items: center; justify-content: center;
+            cursor: pointer; backdrop-filter: blur(8px); transition: all 0.2s ease;
+        }
+        .fav-btn:hover { transform: scale(1.12); border-color: #facc15; color: #facc15; background: rgba(9, 9, 11, 0.9); }
+        .fav-btn.is-fav { color: #facc15; border-color: #facc15; background: rgba(250, 204, 21, 0.16); box-shadow: 0 0 12px rgba(250, 204, 21, 0.45); }
+
+        .fav-category-tag {
+            position: absolute; top: 10px; left: 10px; z-index: 3;
+            padding: 3px 8px; border-radius: 4px; font-size: 0.68rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.8px;
+            background: rgba(9, 9, 11, 0.78); border: 1px solid var(--glass-border);
+            color: var(--accent-primary); backdrop-filter: blur(6px);
+        }
+
+        .fav-count-badge {
+            float: right; font-family: var(--font-body); font-size: 0.75rem; font-weight: 700;
+            padding: 2px 8px; border-radius: 999px; margin-top: 2px;
+            background: rgba(250, 204, 21, 0.16); color: #facc15; border: 1px solid rgba(250, 204, 21, 0.35);
+        }
+
+        .empty-favorites {
+            grid-column: 1 / -1; text-align: center; padding: 64px 24px;
+            background: rgba(0, 0, 0, 0.25); border: 1px dashed var(--glass-border);
+            border-radius: 12px; color: var(--text-muted);
+        }
+        .empty-favorites .empty-star { font-size: 3rem; color: #facc15; opacity: 0.6; margin-bottom: 10px; }
+        .empty-favorites h3 { font-family: var(--font-display); font-size: 2rem; color: var(--text-main); margin: 0 0 8px 0; letter-spacing: 1px; }
+
         .card-body { padding: 16px; }
         .card-title { font-family: var(--font-display); font-size: 1.6rem; margin: 0 0 12px 0; color: var(--text-main); letter-spacing: 0.5px; }
         .card-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
@@ -281,6 +314,7 @@
             <button class="nav-item active" data-tab-target="#control" data-icon="C">CONTROL PANEL</button>
             <button class="nav-item" data-tab-target="#display" data-icon="D">DISPLAY OVERLAY</button>
             <button class="nav-item" data-tab-target="#utility" data-icon="U">UTILITY OVERLAY</button>
+            <button class="nav-item" data-tab-target="#favorites" data-icon="★">FAVORITES <span class="fav-count-badge" id="favCountBadge">0</span></button>
             <button class="nav-item" data-tab-target="#readme" data-icon="I">INFO & DOCS</button>
             <button class="nav-item" data-tab-target="#support" data-icon="S">SUPPORT & UPDATE</button>
         </nav>
@@ -315,6 +349,14 @@
                 <div class="page-subtitle">Supporting widgets and tickers.</div>
             </div>
             <div class="tools-grid" id="utilityGrid"></div>
+        </div>
+
+        <div id="favorites" class="tab-pane">
+            <div class="page-header">
+                <h1 class="page-title">Favorites</h1>
+                <div class="page-subtitle">Quick access to your starred controls, displays, and utilities.</div>
+            </div>
+            <div class="tools-grid" id="favoritesGrid"></div>
         </div>
 
         <div id="readme" class="tab-pane">
@@ -422,8 +464,8 @@
         let wsClient = null;
 
         // --- DATA FILES ---
-        const controlFiles = ['control.html', 'controlban6.html', 'ingamecontrol.html', 'highlightcontrol.html', 'drawcontrol.html', 'notifcontrol.html', 'postgamecontrol.html', 'schedulecontrol.html', 'costumoverlaycontrol.html'];
-        const displayFiles = ['display.html', 'display2.html', 'displaycostum.html', 'displayban6.html', 'display2ban6.html', 'displaycostumban6.html', 'postdraft.html', 'postdraft2.html', 'postdraftcostum.html', 'scoreboard.html', 'scoreboardcostum.html','scoreboardocr.html','scoreboardcostumocr.html', 'previousdraft.html', 'notifdisplay.html', 'builds.html', 'globalban.html'];
+        const controlFiles = ['control.html', 'controlban6.html', 'ingamecontrol.html', 'upcomingcontrol.html', 'highlightcontrol.html', 'drawcontrol.html', 'notifcontrol.html', 'postgamecontrol.html', 'schedulecontrol.html', 'costumoverlaycontrol.html'];
+        const displayFiles = ['display.html', 'display2.html', 'displaycostum.html', 'displayban6.html', 'display2ban6.html', 'displaycostumban6.html', 'postdraft.html', 'postdraft2.html', 'postdraftcostum.html', 'scoreboard.html', 'scoreboardcostum.html','scoreboardocr.html','scoreboardcostumocr.html', 'upcomingdisplay.html', 'previousdraft.html', 'notifdisplay.html', 'builds.html', 'globalban.html'];
         const utilityFiles = ['postgame.html', 'mvpdisplay.html', 'highlightdisplay.html', 'scheduledisplay.html', 'drawdisplay.html', 'drawdisplay2.html', 'drawdisplay3.html', 'drawfinal.html'];
 
         // --- MODAL CONTROLLER ---
@@ -540,9 +582,7 @@
                         body: JSON.stringify({ ip: newIp })
                     });
 
-                    document.getElementById('controlGrid').innerHTML = controlFiles.map(f => createCard(f, 'control')).join('');
-                    document.getElementById('displayGrid').innerHTML = displayFiles.map(f => createCard(f, 'display')).join('');
-                    document.getElementById('utilityGrid').innerHTML = utilityFiles.map(f => createCard(f, 'utility')).join('');
+                    renderAllGrids();
                     
                     if(wsClient) wsClient.close(); // Force reconnect with new IP
                 });
@@ -552,9 +592,118 @@
             }
         }
 
+        // --- FAVORITES STORAGE ---
+        const FAV_STORAGE_KEY = 'mlbb_hub_favorites';
+        let favorites = [];
+
+        function loadFavorites() {
+            try {
+                const raw = localStorage.getItem(FAV_STORAGE_KEY);
+                const parsed = raw ? JSON.parse(raw) : [];
+                favorites = Array.isArray(parsed) ? parsed : [];
+            } catch (e) {
+                favorites = [];
+            }
+        }
+
+        function saveFavorites() {
+            try {
+                localStorage.setItem(FAV_STORAGE_KEY, JSON.stringify(favorites));
+            } catch (e) {}
+        }
+
+        function isFavorite(filename, type) {
+            return favorites.some(item => item.file === filename && item.type === type);
+        }
+
+        function toggleFavorite(filename, type) {
+            const idx = favorites.findIndex(item => item.file === filename && item.type === type);
+            if (idx >= 0) {
+                favorites.splice(idx, 1);
+            } else {
+                favorites.push({ file: filename, type: type });
+            }
+            saveFavorites();
+            renderAllGrids();
+        }
+
+        function renderAllGrids() {
+            document.getElementById('controlGrid').innerHTML = controlFiles.map(f => createCard(f, 'control', false)).join('');
+            document.getElementById('displayGrid').innerHTML = displayFiles.map(f => createCard(f, 'display', false)).join('');
+            document.getElementById('utilityGrid').innerHTML = utilityFiles.map(f => createCard(f, 'utility', false)).join('');
+
+            const validFavorites = favorites.filter(item => {
+                if (item.type === 'control') return controlFiles.includes(item.file);
+                if (item.type === 'display') return displayFiles.includes(item.file);
+                if (item.type === 'utility') return utilityFiles.includes(item.file);
+                return false;
+            });
+
+            const badge = document.getElementById('favCountBadge');
+            if (badge) badge.textContent = validFavorites.length;
+
+            const favGrid = document.getElementById('favoritesGrid');
+            if (favGrid) {
+                if (validFavorites.length === 0) {
+                    favGrid.innerHTML = `
+                        <div class="empty-favorites">
+                            <div class="empty-star">★</div>
+                            <h3>No Favorites Yet</h3>
+                            <p>Click the ★ star icon on any Control, Display, or Utility card to pin it here for quick access.</p>
+                        </div>
+                    `;
+                } else {
+                    favGrid.innerHTML = validFavorites.map(item => createCard(item.file, item.type, true)).join('');
+                }
+            }
+        }
+
+        // --- READABLE CARD TITLES ---
+        const cardTitles = {
+            'control.html': 'Drafting Control',
+            'controlban6.html': 'Drafting Control (6 Ban)',
+            'ingamecontrol.html': 'In-Game Control',
+            'upcomingcontrol.html': 'Upcoming Match Control',
+            'highlightcontrol.html': 'Highlight Control',
+            'drawcontrol.html': 'Draw Control',
+            'notifcontrol.html': 'Notification Control',
+            'postgamecontrol.html': 'Post Game Control',
+            'schedulecontrol.html': 'Schedule Control',
+            'costumoverlaycontrol.html': 'Custom Overlay Control',
+
+            'display.html': 'Draft Display 1',
+            'display2.html': 'Draft Display 2',
+            'displaycostum.html': 'Draft Display Custom',
+            'displayban6.html': 'Draft Display 1 (6 Ban)',
+            'display2ban6.html': 'Draft Display 2 (6 Ban)',
+            'displaycostumban6.html': 'Draft Display Custom (6 Ban)',
+            'postdraft.html': 'Post Draft 1',
+            'postdraft2.html': 'Post Draft 2',
+            'postdraftcostum.html': 'Post Draft Custom',
+            'scoreboard.html': 'Scoreboard',
+            'scoreboardcostum.html': 'Scoreboard Custom',
+            'scoreboardocr.html': 'Scoreboard OCR',
+            'scoreboardcostumocr.html': 'Scoreboard Custom OCR',
+            'upcomingdisplay.html': 'Upcoming Match Display',
+            'previousdraft.html': 'Previous Draft',
+            'notifdisplay.html': 'Notification Display',
+            'builds.html': 'Hero Builds',
+            'globalban.html': 'Global Ban',
+
+            'postgame.html': 'Post Game',
+            'mvpdisplay.html': 'MVP Display',
+            'highlightdisplay.html': 'Highlight Display',
+            'scheduledisplay.html': 'Schedule Display',
+            'drawdisplay.html': 'Draw Display 1',
+            'drawdisplay2.html': 'Draw Display 2',
+            'drawdisplay3.html': 'Draw Display 3',
+            'drawfinal.html': 'Draw Final'
+        };
+
         // --- CARD GENERATOR ---
-        function createCard(filename, type) {
-            const title = filename.replace('.html', '').replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+        function createCard(filename, type, showCategoryBadge = false) {
+            const title = cardTitles[filename] || filename.replace('.html', '').replace(/([A-Z])/g, ' $1').replace(/^./, str => str.toUpperCase());
+            const starred = isFavorite(filename, type);
             
             let buttons = '';
             
@@ -565,14 +714,19 @@
                 `;
             } else {
                 buttons = `
-                    <button class="action-btn btn-primary copy-btn" data-url="http://localhost:${serverPort}/${filename}">LOCALHOST</button>
+                    <button class="action-btn btn-primary open-btn" data-url="/${filename}">TRY</button>
+                    <button class="action-btn copy-btn" data-url="http://localhost:${serverPort}/${filename}">LOCALHOST</button>
                     <button class="action-btn copy-btn" data-url="http://${serverIP}:${serverPort}/${filename}">NET IP</button>
                 `;
             }
 
+            const categoryTag = showCategoryBadge ? `<span class="fav-category-tag">${type}</span>` : '';
+
             return `
                 <div class="tool-card">
                     <div class="card-preview">
+                        ${categoryTag}
+                        <button type="button" class="fav-btn ${starred ? 'is-fav' : ''}" data-fav-file="${filename}" data-fav-type="${type}" title="${starred ? 'Remove from Favorites' : 'Add to Favorites'}">${starred ? '★' : '☆'}</button>
                         <img src="Assets/screenshots/${filename}.png" onerror="this.src='data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDAiIGhlaWdodD0iMTAwIiB2aWV3Qm94PSIwIDAgMTAwIDEwMCIgZmlsbD0iIzIyMiI+PHJlY3Qgd2lkdGg9IjEwMCIgaGVpZ2h0PSIxMDAiIC8+PHRleHQgeD0iNTAiIHk9IjUwIiBmb250LWZhbWlseT0ic2Fucy1zZXJpZiIgZm9udC1zaXplPSIxMCIgdGV4dC1hbmNob3I9Im1pZGRsZSIgZmlsbD0iIzU1NSI+Tk8gUFJFVklFVzwvdGV4dD48L3N2Zz4='">
                     </div>
                     <div class="card-body">
@@ -616,17 +770,23 @@
 
         // --- CORE LOGIC ---
         async function renderApp() {
+            loadFavorites();
             await initializeIP();
             await loadIpOptions();
             connectWebSocket();
 
             // Render Grids
-            document.getElementById('controlGrid').innerHTML = controlFiles.map(f => createCard(f, 'control')).join('');
-            document.getElementById('displayGrid').innerHTML = displayFiles.map(f => createCard(f, 'display')).join('');
-            document.getElementById('utilityGrid').innerHTML = utilityFiles.map(f => createCard(f, 'utility')).join('');
+            renderAllGrids();
 
             // Event Listeners (Delegation)
             document.body.addEventListener('click', async (e) => {
+                // Favorite Toggle
+                const favBtn = e.target.closest('.fav-btn');
+                if (favBtn) {
+                    toggleFavorite(favBtn.dataset.favFile, favBtn.dataset.favType);
+                    return;
+                }
+
                 // Tab Switching
                 if (e.target.closest('[data-tab-target]')) {
                     const btn = e.target.closest('[data-tab-target]');

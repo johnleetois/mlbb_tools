@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Control Panel</title>
+    <title>Drafting Control</title>
     <link rel="stylesheet" href="control.css">
 </head>
 
@@ -16,13 +16,23 @@
 
     <div class="content-wrapper">
 
-        <h1>Control Panel</h1>
+        <h1>Drafting Control</h1>
 
         <div class="button">
             <button onclick="resetNames()">Reset Nick</button>
             <button onclick="resetImages()">Reset Team Logo</button>
             <button onclick="switchNames()">Switch Team Nickname</button>
             <button onclick="switchImages()">Switch Team Logo</button>
+        </div>
+
+        <div class="tourlogo-bar">
+            <span class="tourlogo-label">TOURNAMENT LOGO</span>
+            <div class="tourlogo-preview-wrap">
+                <img id="tourlogo-preview" src="Assets/Other/tourlogo.png" alt="Tournament Logo">
+            </div>
+            <input type="file" id="tourlogo-file" accept="image/*">
+            <button type="button" onclick="resetTourLogo()">Reset Tourna Logo</button>
+            <span id="tourlogo-status" class="tourlogo-status"></span>
         </div>
 
         <audio id="hero-voice" hidden></audio>

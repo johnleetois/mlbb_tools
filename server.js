@@ -68,6 +68,7 @@ const themePath      = path.join(unifiedDir, 'theme.json');
 const playerLanePath = path.join(dbDir, 'playerlane.json'); 
 const ingameScorePath = path.join(dbDir, 'ingamescore.json'); 
 const highlightsConfigPath = path.join(dbDir, 'highlights.json');
+const upcomingPath = path.join(dbDir, 'upcoming.json');
 
 const storageUnified = multer.diskStorage({
     destination: (req, file, cb) => { cb(null, unifiedDir); },
@@ -86,6 +87,10 @@ const storageHighlight = multer.diskStorage({
     filename: (req, file, cb) => { cb(null, file.originalname); }
 });
 const uploadHighlight = multer({ storage: storageHighlight });
+const uploadTourLogo = multer({ storage: multer.memoryStorage() });
+const otherAssetsDir = path.join(__dirname, 'public/Assets/Other');
+const tourLogoPath = path.join(otherAssetsDir, 'tourlogo.png');
+const tourLogoDefaultPath = path.join(otherAssetsDir, 'tourlogo.default.png');
 
 // ==========================================
 // 3. DEFAULT DATA GENERATORS
@@ -126,6 +131,14 @@ const defaultIngameScore = {
     timer: { seconds: 0, running: false, updatedAt: null }
 };
 
+const defaultUpcoming = {
+    team1: { name: "TEAM ONE", logo: "" },
+    team2: { name: "TEAM TWO", logo: "" },
+    format: "BEST OF 3",
+    timerFormat: "mmss",
+    timer: { seconds: 300, duration: 300, running: false, updatedAt: null }
+};
+
 if (!fsSync.existsSync(matchDataPath)) fsSync.writeFileSync(matchDataPath, JSON.stringify(defaultMatchData, null, 2));
 if (!fsSync.existsSync(draftDataPath)) fsSync.writeFileSync(draftDataPath, JSON.stringify(defaultDraftData, null, 2));
 if (!fsSync.existsSync(prevDraftPath)) fsSync.writeFileSync(prevDraftPath, JSON.stringify(defaultDraftData, null, 2));
@@ -136,6 +149,7 @@ if (!fsSync.existsSync(schedulePath)) fsSync.writeFileSync(schedulePath, JSON.st
 if (!fsSync.existsSync(notifPath)) fsSync.writeFileSync(notifPath, JSON.stringify({}, null, 2));
 if (!fsSync.existsSync(playerLanePath)) fsSync.writeFileSync(playerLanePath, JSON.stringify({}, null, 2));
 if (!fsSync.existsSync(ingameScorePath)) fsSync.writeFileSync(ingameScorePath, JSON.stringify(defaultIngameScore, null, 2));
+if (!fsSync.existsSync(upcomingPath)) fsSync.writeFileSync(upcomingPath, JSON.stringify(defaultUpcoming, null, 2));
 
 if (!fsSync.existsSync(itemsPath)) {
     const defaultItems = [ "winter_truncheon", "immortality", "athena_shield", "blade_armor", "antique_cuirass", "oracle", "radiant_armor", "twilight_armor", "guardian_helmet", "sky_guardian_helmet", "thunder_belt", "cursed_helmet" ];
@@ -148,7 +162,7 @@ if (!fsSync.existsSync(itemsPath)) {
 let cache = {
     matchdata: defaultMatchData, matchdraft: defaultDraftData, theme: defaultTheme,
     mapdraw: { "drawdata": { "status": "idle" } }, mvp: { "mvp": null }, schedule: {},
-    ingamescore: defaultIngameScore
+    ingamescore: defaultIngameScore, upcoming: defaultUpcoming
 };
 
 async function loadCache() {
@@ -159,6 +173,7 @@ async function loadCache() {
     try { cache.mvp = JSON.parse(await fs.readFile(mvpDataPath, 'utf8')); } catch(e) {}
     try { cache.schedule = JSON.parse(await fs.readFile(schedulePath, 'utf8')); } catch(e) {}
     try { cache.ingamescore = JSON.parse(await fs.readFile(ingameScorePath, 'utf8')); } catch(e) {}
+    try { cache.upcoming = JSON.parse(await fs.readFile(upcomingPath, 'utf8')); } catch(e) {}
     console.log(">> In-Memory Cache Loaded!");
 }
 loadCache();
@@ -366,6 +381,18 @@ app.post('/api/ingamescore', (req, res) => {
     } catch (error) { res.status(500).json({ message: 'Error saving in-game score' }); }
 });
 
+// --- UPCOMING MATCH API ---
+app.get('/api/upcoming', (req, res) => { res.json(cache.upcoming); });
+app.post('/api/upcoming', (req, res) => {
+    try {
+        cache.upcoming = req.body;
+        broadcast({ type: 'upcoming_update', data: cache.upcoming });
+        const payload = JSON.stringify(cache.upcoming, null, 2);
+        fileQueue.enqueue(() => fs.writeFile(upcomingPath, payload));
+        res.json({ message: 'Upcoming match saved' });
+    } catch (error) { res.status(500).json({ message: 'Error saving upcoming match' }); }
+});
+
 // --- MATCH DATA API ---
 app.get('/api/matchdata', (req, res) => { res.json(cache.matchdata); });
 app.post('/api/matchdata', (req, res) => {
@@ -531,6 +558,41 @@ app.post('/api/upload-flag', uploadFlag.single('file'), async (req, res) => {
         fileQueue.enqueue(() => fs.writeFile(flagJsonPath, JSON.stringify(imageFiles, null, 2)));
         res.json({ message: 'Flag uploaded successfully', filename: req.file.originalname, list: imageFiles });
     } catch (error) { res.status(500).json({ message: 'Error uploading flag' }); }
+});
+
+// --- TOURNAMENT LOGO API ---
+app.post('/api/upload-tourlogo', uploadTourLogo.single('file'), async (req, res) => {
+    if (!req.file) return res.status(400).json({ message: 'No file uploaded' });
+    try {
+        if (!fsSync.existsSync(otherAssetsDir)) {
+            await fs.mkdir(otherAssetsDir, { recursive: true });
+        }
+        if (fsSync.existsSync(tourLogoPath) && !fsSync.existsSync(tourLogoDefaultPath)) {
+            await fs.copyFile(tourLogoPath, tourLogoDefaultPath);
+        }
+        await fileQueue.enqueue(() => fs.writeFile(tourLogoPath, req.file.buffer));
+        const ts = Date.now();
+        broadcast({ type: 'tourlogo_update', timestamp: ts });
+        res.json({ message: 'Tournament logo updated', timestamp: ts });
+    } catch (error) {
+        console.error('Tourlogo upload error:', error);
+        res.status(500).json({ message: 'Error uploading tournament logo' });
+    }
+});
+
+app.post('/api/reset-tourlogo', async (req, res) => {
+    try {
+        if (!fsSync.existsSync(tourLogoDefaultPath)) {
+            return res.status(404).json({ message: 'No default tournament logo backup found' });
+        }
+        await fileQueue.enqueue(() => fs.copyFile(tourLogoDefaultPath, tourLogoPath));
+        const ts = Date.now();
+        broadcast({ type: 'tourlogo_update', timestamp: ts });
+        res.json({ message: 'Tournament logo reset to default', timestamp: ts });
+    } catch (error) {
+        console.error('Tourlogo reset error:', error);
+        res.status(500).json({ message: 'Error resetting tournament logo' });
+    }
 });
 
 // --- EXTRAS API ---

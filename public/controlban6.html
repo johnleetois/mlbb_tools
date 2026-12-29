@@ -25,6 +25,16 @@
             <button onclick="switchImages()">Switch Team Logo</button>
         </div>
 
+        <div class="tourlogo-bar">
+            <span class="tourlogo-label">TOURNAMENT LOGO</span>
+            <div class="tourlogo-preview-wrap">
+                <img id="tourlogo-preview" src="Assets/Other/tourlogo.png" alt="Tournament Logo">
+            </div>
+            <input type="file" id="tourlogo-file" accept="image/*">
+            <button type="button" onclick="resetTourLogo()">Reset Tourna Logo</button>
+            <span id="tourlogo-status" class="tourlogo-status"></span>
+        </div>
+
         <audio id="hero-voice" hidden></audio>
 
         <div class="mainbox">

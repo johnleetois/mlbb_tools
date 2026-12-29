@@ -1,235 +1,265 @@
-
 @font-face {
     font-family: 'myfonts';
-    src: url('Assets/Font/big_noodle_titling.ttf') format('truetype');
+    src: url('Assets/Font/Renegade\ Pursuit.otf') format('truetype');
+    font-weight: normal;
+    font-style: normal;
+}
 
-  }
+:root {
+    --primarycolor: #ffffff;
+    --bordercolor: #ffffff;
+    --textcolor1: #ffffff;
+    --textcolor2: #252525;
+}
 
-  /* Menggunakan font di seluruh halaman */
-  body {
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
     font-family: 'myfonts', sans-serif;
-    color: #fff;
+    color: var(--textcolor1);
     overflow: hidden;
-  }
+    background: transparent;
+}
 
-.scoreboard{
+.scoreboard {
     width: 1920px;
     height: 1080px;
-    background-image: url(Assets/Other/scoreboardocr.png);
-    
-
-}
-
-.upper{
-    width: 1920px;
-    height: 94px;
     display: flex;
-}
-
-.lower{
-    width: 1920px;
-    height: 30px;
-
-    display: flex;
-}
-
-.mapbox{
-    width: 336px;
-    height: 100%;
-    
-}
-
-.teamname{
-    width: 616px;
-    height: 100%;
-    align-items: center;
     justify-content: center;
-    display: flex;
-    font-size: 30px;
-
-
-
-    margin-top: -16px
-
+    align-items: flex-start;
+    padding-top: 0;
 }
 
-.morelower{
-    width: 1920px;
-    height: 30px;
-    
-   
+/* Main top HUD container — leaves 336px clear on left & right for minimap */
+.hud-bar {
+    width: 1248px;
+    height: 102px;
     display: flex;
-   
+    align-items: stretch;
+    background-image: url(Assets/Other/draftbg.png);
+    background-size: cover;
+    background-position: center;
+    border: 2px solid var(--bordercolor);
+    border-top: none;
+    box-shadow: 0 8px 28px rgba(0, 0, 0, 0.75);
 }
 
-.morebox{
-    width: 1000.5px;
+/* Team Logos (display2 teamframe.png style) */
+.logo {
+    width: 102px;
     height: 100%;
-
-    
-}
-
-.score{
-    width: 76.75px;
-    height: auto;
-    
-    color: #000000;
-  
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 30px;
-    margin-top: -92px;
- 
-
+    background-color: var(--textcolor2);
+    background-image: url(Assets/Other/teamframe.png);
+    background-size: 92% 92%;
+    background-position: center;
+    background-repeat: no-repeat;
+    padding: 12px;
 }
 
-.midmorebox{
-    width: 142.45px;
-    height: auto;
-    margin-left: -10px;
+.logo-blue {
+    border-right: 1px solid var(--bordercolor);
 }
 
-.logo{
-    width: 110px;
-    height: 110px;
-  
-    overflow: hidden;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-top: 1px;
-   
+.logo-red {
+    border-left: 1px solid var(--bordercolor);
 }
 
-.logo img{
-    width: 80px;
-    height: 80px;
+.logo img {
+    width: 100%;
+    height: 100%;
     object-fit: contain;
+    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.8));
 }
 
-.uppermid{
-    width: 1022px;
-    height: auto;
-
+/* Center Two-Row Stack */
+.center-stack {
+    flex: 1;
     display: flex;
-    margin-top: 2px;
-
-   
+    flex-direction: column;
+    min-width: 0;
 }
 
-.hide{
-    width: 0px;
-    height: 0px;
-    opacity: 0;
-}
-
-.frames{
-    width: 60px;
+/* UPPER ROW: Stats & Kills */
+.upper {
     height: 62px;
-
+    display: flex;
+    align-items: stretch;
+    background-image: url(Assets/Other/draftbgtop.png);
+    background-size: cover;
+    background-position: center;
+    border-bottom: 1px solid var(--bordercolor);
 }
 
-.frames2{
-    width: 30px;
-    height: 62px;
-
+.stat-group {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
 }
 
-.number{
-    width: 21px;
-    height: 62px;
-        display: flex;
+.stat-cell {
+    flex: 1;
+    display: flex;
     align-items: center;
     justify-content: center;
+    gap: 8px;
+    padding: 0 10px;
+    border-right: 1px solid rgba(255, 255, 255, 0.25);
+    font-size: 28px;
+    letter-spacing: 1px;
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.85);
+}
+
+.red-stats .stat-cell {
+    border-right: none;
+    border-left: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+.stat-cell.gold-cell {
+    flex: 1.35;
+}
+
+.stat-icon {
+    width: 22px;
+    height: 22px;
+    object-fit: contain;
+    flex-shrink: 0;
+    filter: brightness(1.1) drop-shadow(0 1px 3px rgba(0, 0, 0, 0.8));
+}
+
+/* Center Kills Block */
+.center-kills {
+    width: 236px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: var(--textcolor2);
+    border-left: 1px solid var(--bordercolor);
+    border-right: 1px solid var(--bordercolor);
+}
+
+.killscore {
+    flex: 1;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 46px;
+    letter-spacing: 2px;
+    color: var(--textcolor1);
+    text-shadow: 2px 3px 6px rgba(0, 0, 0, 0.85);
+}
+
+.vs-divider {
+    width: 44px;
     text-align: center;
-    font-size: 40px;
+    font-size: 18px;
+    letter-spacing: 2px;
+    color: rgba(255, 255, 255, 0.65);
 }
 
-.golds{
-    width: 100px;
-    height: 62px;
-  
-        display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-
-    font-size: 40px;
-    
-}
-
-.framemid{
-    width: 258px;
-    height: 62px;
+/* LOWER ROW: Team Names, Series Score & Timer */
+.lower {
+    flex: 1;
     display: flex;
+    align-items: stretch;
+    background-image: url(Assets/Other/draftbg.png);
+    background-size: cover;
 }
 
-.killscore{
-    width: 109px;
-    height: 62px;
+.team-row {
+    flex: 1;
+    display: flex;
+    align-items: stretch;
+    min-width: 0;
+}
+
+.teamname {
+    flex: 1;
     display: flex;
     align-items: center;
-    justify-content: center;
-    font-size: 60px;
-    
+    padding: 0 18px;
+    font-size: 22px;
+    letter-spacing: 1.5px;
+    color: var(--textcolor1);
+    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.85);
+    overflow: hidden;
+    white-space: nowrap;
 }
 
-.midkillscore{
-    width: 40px;
-    height: 62px;
-    margin-top: 109px;
+.teamname-blue {
+    justify-content: flex-start;
+}
+
+.teamname-red {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.score {
+    width: 56px;
+    flex-shrink: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    text-align: center;
-    font-size:30px;
-    margin-left: 10px;
-    
+    background-color: var(--textcolor2);
+    color: var(--textcolor1);
+    font-size: 26px;
+    letter-spacing: 1px;
 }
 
-#redlord{
-    margin-left: -50px;
+.score-blue {
+    border-left: 1px solid var(--bordercolor);
 }
 
-#bluelord{
-    margin-left: 10px ;
+.score-red {
+    border-right: 1px solid var(--bordercolor);
 }
 
-#timer{
-    margin-left: -3px;
-    margin-top: -2px;
+.timer-box {
+    width: 236px;
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background-color: #ffffff;
+    color: var(--textcolor2);
+    border-left: 1px solid var(--bordercolor);
+    border-right: 1px solid var(--bordercolor);
+    font-size: 24px;
+    letter-spacing: 2px;
 }
 
-#homescore{
-    margin-left: -15px;
-}
-
-#awayscore{
-    margin-right: -25px;
-}
-
-/* Styling default untuk timer */
 #timer {
-    font-variant-numeric: tabular-nums; /* Agar angka tidak bergeser saat berganti */
+    font-variant-numeric: tabular-nums;
     transition: all 0.3s ease;
 }
 
-/* Class yang otomatis ditambahkan saat timer 00:00 */
+/* Standby pulse when timer is 00:00 in OCR mode */
 .engine-starting {
-    color: #ffaa00; /* Warna kuning/orange untuk indikator standby */
-    text-shadow: 0 0 10px rgba(255, 170, 0, 0.8);
+    color: #d97706;
     animation: pulse-engine 1.5s infinite alternate;
 }
 
-/* Animasi kedap-kedip halus layaknya mesin yang sedang dipanaskan */
 @keyframes pulse-engine {
     0% {
-        opacity: 0.5;
+        opacity: 0.55;
         transform: scale(0.98);
     }
     100% {
         opacity: 1;
         transform: scale(1);
     }
+}
+
+.hide {
+    display: none;
 }

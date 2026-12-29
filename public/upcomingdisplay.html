@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upcoming Match Display</title>
+    <style>
+        @font-face {
+            font-family: 'myfonts';
+            src: url('Assets/Font/Renegade\ Pursuit.otf') format('truetype');
+            font-weight: normal;
+            font-style: normal;
+        }
+
+        :root {
+            --primarycolor: #ffffff;
+            --bordercolor: #ffffff;
+            --textcolor1: #ffffff;
+            --textcolor2: #252525;
+            --mutedtext: rgba(255, 255, 255, 0.65);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            width: 1920px;
+            height: 1080px;
+            overflow: hidden;
+            font-family: 'myfonts', sans-serif;
+            background-color: #141414;
+            color: var(--textcolor1);
+        }
+
+        .canvas {
+            width: 1920px;
+            height: 1080px;
+            position: relative;
+            background-image: url('Assets/Other/full1.png');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            flex-direction: column;
+            padding: 64px 80px;
+        }
+
+        /* Subtle dark broadcast overlay for crisp contrast */
+        .canvas::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at center, rgba(18, 18, 22, 0.35), rgba(8, 8, 10, 0.72));
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .top-strip {
+            position: relative;
+            z-index: 2;
+            height: 92px;
+            width: 100%;
+            background-image: url('Assets/Other/draftbgtop.png');
+            background-size: cover;
+            border: 2px solid var(--bordercolor);
+            border-bottom: none;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 40px;
+        }
+
+        .strip-tag {
+            font-size: 26px;
+            letter-spacing: 5px;
+            color: var(--mutedtext);
+        }
+
+        .strip-logo {
+            height: 68px;
+            max-width: 420px;
+            object-fit: contain;
+        }
+
+        /* 2x2 Main Grid */
+        .grid-frame {
+            position: relative;
+            z-index: 2;
+            flex: 1;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            grid-template-rows: 1fr 1fr;
+            border: 2px solid var(--bordercolor);
+            background-image: url('Assets/Other/draftbg.png');
+            background-size: cover;
+            background-position: center;
+        }
+
+        .cell {
+            position: relative;
+            display: flex;
+            align-items: center;
+            padding: 48px 64px;
+            border: 1px solid var(--bordercolor);
+            overflow: hidden;
+        }
+
+        .cell-tl {
+            justify-content: flex-start;
+            background: linear-gradient(135deg, rgba(255, 255, 255, 0.05), transparent 60%);
+        }
+
+        .cell-tr {
+            justify-content: flex-end;
+            text-align: right;
+            background: linear-gradient(225deg, rgba(255, 255, 255, 0.04), transparent 60%);
+        }
+
+        .cell-bl {
+            justify-content: flex-start;
+            background: linear-gradient(45deg, rgba(255, 255, 255, 0.04), transparent 60%);
+        }
+
+        .cell-br {
+            justify-content: flex-end;
+            text-align: right;
+            background: linear-gradient(315deg, rgba(255, 255, 255, 0.05), transparent 60%);
+        }
+
+        /* Team Block */
+        .team-block {
+            display: flex;
+            align-items: center;
+            gap: 36px;
+            max-width: 100%;
+        }
+
+        .team-block.right {
+            flex-direction: row-reverse;
+        }
+
+        .team-logo-frame {
+            width: 210px;
+            height: 210px;
+            flex-shrink: 0;
+            background-image: url('Assets/Other/teamframe.png');
+            background-size: 100% 100%;
+            background-repeat: no-repeat;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 22px;
+        }
+
+        .team-logo-frame img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.7));
+        }
+
+        .team-text {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .cell-eyebrow {
+            font-size: 24px;
+            letter-spacing: 5px;
+            color: var(--mutedtext);
+        }
+
+        .team-name {
+            font-size: 64px;
+            line-height: 1.05;
+            letter-spacing: 2px;
+            color: var(--textcolor1);
+            text-shadow: 3px 4px 10px rgba(0, 0, 0, 0.85);
+            word-break: break-word;
+        }
+
+        /* Countdown Block (Top Right) */
+        .countdown-block {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-end;
+            gap: 14px;
+        }
+
+        .countdown-label {
+            font-size: 30px;
+            letter-spacing: 5px;
+            color: var(--mutedtext);
+        }
+
+        .countdown-value {
+            font-size: 104px;
+            line-height: 1;
+            letter-spacing: 6px;
+            color: var(--textcolor1);
+            background-color: var(--textcolor2);
+            border: 2px solid var(--bordercolor);
+            padding: 20px 44px;
+            text-shadow: 2px 3px 8px rgba(0, 0, 0, 0.8);
+            min-width: 390px;
+            text-align: center;
+        }
+
+        .countdown-value.starting-soon {
+            font-size: 56px;
+            letter-spacing: 4px;
+            padding: 32px 38px;
+        }
+
+        /* Match Format Block (Bottom Left) */
+        .format-block {
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            gap: 16px;
+        }
+
+        .format-badge {
+            font-size: 84px;
+            line-height: 1;
+            letter-spacing: 6px;
+            color: var(--textcolor1);
+            background-color: var(--textcolor2);
+            border: 2px solid var(--bordercolor);
+            padding: 22px 46px;
+            text-shadow: 2px 3px 8px rgba(0, 0, 0, 0.8);
+        }
+
+        /* Center VS Emblem */
+        .vs-center {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 112px;
+            height: 112px;
+            background-color: var(--textcolor2);
+            border: 2px solid var(--bordercolor);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 46px;
+            letter-spacing: 3px;
+            color: var(--textcolor1);
+            z-index: 5;
+            box-shadow: 0 0 30px rgba(0, 0, 0, 0.85);
+        }
+    </style>
+</head>
+<body>
+    <div class="canvas">
+        <div class="top-strip">
+            <div class="strip-tag">UPCOMING MATCH</div>
+            <img id="tour-logo-img" class="strip-logo" src="Assets/Other/tourlogo.png" alt="" onerror="this.style.display='none'">
+            <div class="strip-tag">LIVE BROADCAST</div>
+        </div>
+
+        <div class="grid-frame">
+            <!-- LEFT SIDE UP: Team One Logo & Name -->
+            <div class="cell cell-tl">
+                <div class="team-block">
+                    <div class="team-logo-frame">
+                        <img id="team1-logo" src="Assets/Other/nologo.png" alt="Team 1 Logo">
+                    </div>
+                    <div class="team-text">
+                        <div class="cell-eyebrow">TEAM 1</div>
+                        <div id="team1-name" class="team-name">TEAM ONE</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE UP: Game Starts In -->
+            <div class="cell cell-tr">
+                <div class="countdown-block">
+                    <div class="countdown-label">GAME STARTS IN</div>
+                    <div id="countdown-display" class="countdown-value">05:00</div>
+                </div>
+            </div>
+
+            <!-- LEFT SIDE LOWER: Best of 3 / Best of 5 -->
+            <div class="cell cell-bl">
+                <div class="format-block">
+                    <div class="cell-eyebrow">MATCH SERIES</div>
+                    <div id="match-format" class="format-badge">BEST OF 3</div>
+                </div>
+            </div>
+
+            <!-- RIGHT SIDE LOWER: Team Two Logo & Name -->
+            <div class="cell cell-br">
+                <div class="team-block right">
+                    <div class="team-logo-frame">
+                        <img id="team2-logo" src="Assets/Other/nologo.png" alt="Team 2 Logo">
+                    </div>
+                    <div class="team-text">
+                        <div class="cell-eyebrow">TEAM 2</div>
+                        <div id="team2-name" class="team-name">TEAM TWO</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="vs-center">VS</div>
+        </div>
+    </div>
+
+    <script>
+        const fallbackLogo = 'Assets/Other/nologo.png';
+        let upcomingState = null;
+        let tickInterval = null;
+        let ws = null;
+
+        function computeRemainingSeconds(timerObj) {
+            if (!timerObj) return 0;
+            const base = parseInt(timerObj.seconds, 10) || 0;
+            if (timerObj.running && timerObj.updatedAt) {
+                const elapsed = Math.floor((Date.now() - timerObj.updatedAt) / 1000);
+                return Math.max(0, base - Math.max(0, elapsed));
+            }
+            return Math.max(0, base);
+        }
+
+        function formatCountdown(totalSec, mode) {
+            if (totalSec <= 0) return { text: 'STARTING SOON', isSoon: true };
+            if (mode === 'min') {
+                const mins = Math.ceil(totalSec / 60);
+                return { text: `${mins} MIN`, isSoon: false };
+            }
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return {
+                text: `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`,
+                isSoon: false
+            };
+        }
+
+        function renderTimer() {
+            if (!upcomingState) return;
+            const el = document.getElementById('countdown-display');
+            const remaining = computeRemainingSeconds(upcomingState.timer);
+            const formatted = formatCountdown(remaining, upcomingState.timerFormat || 'mmss');
+            el.textContent = formatted.text;
+            el.classList.toggle('starting-soon', formatted.isSoon);
+        }
+
+        function setLogo(id, src) {
+            const img = document.getElementById(id);
+            if (!img) return;
+            img.onerror = function() {
+                this.onerror = null;
+                this.src = fallbackLogo;
+            };
+            img.src = (src && src.trim() !== '') ? src : fallbackLogo;
+        }
+
+        function applyState(data) {
+            if (!data) return;
+            upcomingState = data;
+
+            const t1 = data.team1 || {};
+            const t2 = data.team2 || {};
+
+            document.getElementById('team1-name').textContent = (t1.name || 'TEAM ONE').toUpperCase();
+            document.getElementById('team2-name').textContent = (t2.name || 'TEAM TWO').toUpperCase();
+            setLogo('team1-logo', t1.logo);
+            setLogo('team2-logo', t2.logo);
+
+            document.getElementById('match-format').textContent = (data.format || 'BEST OF 3').toUpperCase();
+
+            renderTimer();
+            if (tickInterval) clearInterval(tickInterval);
+            if (data.timer && data.timer.running) {
+                tickInterval = setInterval(renderTimer, 500);
+            }
+        }
+
+        async function fetchInitial() {
+            try {
+                const res = await fetch('/api/upcoming');
+                if (!res.ok) return;
+                const data = await res.json();
+                applyState(data);
+            } catch (e) {
+                console.error('Failed to load upcoming match:', e);
+            }
+        }
+
+        function connectWebSocket() {
+            const proto = window.location.protocol === 'https:' ? 'wss' : 'ws';
+            ws = new WebSocket(`${proto}://${window.location.host}`);
+
+            ws.onopen = () => fetchInitial();
+
+            ws.onmessage = (event) => {
+                try {
+                    const msg = JSON.parse(event.data);
+                    if (msg.type === 'upcoming_update' && msg.data) {
+                        applyState(msg.data);
+                    }
+                    if (msg.type === 'tourlogo_update') {
+                        const logo = document.getElementById('tour-logo-img');
+                        if (logo) {
+                            logo.style.display = 'block';
+                            logo.src = `Assets/Other/tourlogo.png?t=${msg.timestamp || Date.now()}`;
+                        }
+                    }
+                } catch (e) {}
+            };
+
+            ws.onclose = () => setTimeout(connectWebSocket, 3000);
+        }
+
+        fetchInitial();
+        connectWebSocket();
+    </script>
+</body>
+</html>

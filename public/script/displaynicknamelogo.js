@@ -182,11 +182,33 @@ socket.onopen = () => {
     fetchDataAndUpdate(); 
 };
 
+function refreshTourLogo(ts) {
+    const cacheBust = ts || Date.now();
+    const newUrl = `Assets/Other/tourlogo.png?t=${cacheBust}`;
+
+    document.querySelectorAll('img').forEach(img => {
+        const src = img.getAttribute('src') || '';
+        if (src.toLowerCase().includes('tourlogo.png')) {
+            img.src = newUrl;
+        }
+    });
+
+    document.querySelectorAll('.uppermid').forEach(el => {
+        const bg = window.getComputedStyle(el).backgroundImage || '';
+        if (bg.toLowerCase().includes('tourlogo.png')) {
+            el.style.backgroundImage = `url("${newUrl}")`;
+        }
+    });
+}
+
 socket.onmessage = (event) => {
     try {
         const msg = JSON.parse(event.data);
         if (msg.type === 'matchdata_update') {
             fetchDataAndUpdate();
+        }
+        if (msg.type === 'tourlogo_update') {
+            refreshTourLogo(msg.timestamp);
         }
     } catch (e) {
         console.error("Error parsing WebSocket message:", e);
